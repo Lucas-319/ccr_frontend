@@ -81,15 +81,28 @@ export const Dashboard: React.FC = () => {
       }
 
       try {
+        const parsePtDate = (value: string) => {
+          const [day, month, year] = value.split('/').map(Number);
+          return new Date(year, month - 1, day);
+        };
+
+        const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
         const calendar = await api.request<SundayCalendarResponse>(`/sundays/calendar?month=${formatMonthYear(today)}`);
         const upcoming = calendar.sundays
-          .filter((item) => {
-            const [day, month, year] = item.date.split('/').map(Number);
-            const parsed = new Date(year, month - 1, day);
-            return parsed >= new Date(today.getFullYear(), today.getMonth(), today.getDate());
-          })
+          .filter((item) => parsePtDate(item.date) >= startOfToday)
           .slice(0, 4);
-        setNextSundays(upcoming);
+
+        if (upcoming.length > 0) {
+          setNextSundays(upcoming);
+        } else {
+          const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+          const nextCalendar = await api.request<SundayCalendarResponse>(`/sundays/calendar?month=${formatMonthYear(nextMonth)}`);
+          const nextUpcoming = nextCalendar.sundays
+            .filter((item) => parsePtDate(item.date) >= startOfToday)
+            .slice(0, 4);
+          setNextSundays(nextUpcoming);
+        }
       } catch (e) {
         setNextSundays([]);
       }
