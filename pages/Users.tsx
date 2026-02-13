@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Pencil, Trash2, Plus } from 'lucide-react';
+import { Lock, Pencil, Trash2, Plus } from 'lucide-react';
 import { api } from '../config/api';
 import { User } from '../types';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../context/AuthContext';
+import { ChangePasswordModal } from '../components/ChangePasswordModal';
+import { SettingsActionCard } from '../components/SettingsActionCard';
 
 export const Users: React.FC = () => {
     const { user } = useAuth();
@@ -19,7 +21,9 @@ export const Users: React.FC = () => {
     const [actionModalOpen, setActionModalOpen] = useState(false);
     const [editModalOpen, setEditModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [statusAction, setStatusAction] = useState<'deactivate' | 'reactivate'>('deactivate');
     const [createModalOpen, setCreateModalOpen] = useState(false);
+    const [passwordModalOpen, setPasswordModalOpen] = useState(false);
     const [editForm, setEditForm] = useState({ name: '', login: '', password: '', role: 'USER' as 'ADMIN' | 'USER' });
 
     const loadUsers = async () => {
@@ -56,7 +60,15 @@ export const Users: React.FC = () => {
         }
     };
 
-    const sortedUsers = [...users].sort((a, b) => {
+    const activeUsers = users.filter((item) => item.active);
+    const inactiveUsers = users.filter((item) => !item.active);
+
+    const sortedActiveUsers = [...activeUsers].sort((a, b) => {
+        if (a.role !== b.role) return a.role === 'ADMIN' ? -1 : 1;
+        return a.name.localeCompare(b.name, 'pt-BR');
+    });
+
+    const sortedInactiveUsers = [...inactiveUsers].sort((a, b) => {
         if (a.role !== b.role) return a.role === 'ADMIN' ? -1 : 1;
         return a.name.localeCompare(b.name, 'pt-BR');
     });
@@ -79,7 +91,8 @@ export const Users: React.FC = () => {
         setEditModalOpen(true);
     };
 
-    const openDeleteModal = () => {
+    const openStatusModal = (nextStatus: 'deactivate' | 'reactivate') => {
+        setStatusAction(nextStatus);
         setActionModalOpen(false);
         setDeleteModalOpen(true);
     };
@@ -108,15 +121,20 @@ export const Users: React.FC = () => {
         }
     };
 
-    const handleDelete = async () => {
+    const handleStatusUpdate = async () => {
         if (!actionUser) return;
         setSubmitting(true);
         try {
-            await api.request(`/users/${actionUser.id}`, { method: 'DELETE' });
+            await api.request(`/users/${actionUser.id}/status`, {
+                method: 'PUT',
+                body: JSON.stringify({ active: statusAction === 'reactivate' }),
+            });
             setDeleteModalOpen(false);
             await loadUsers();
         } catch (e) {
-            setError('Nao foi possivel remover o voluntario.');
+            setError(statusAction === 'reactivate'
+                ? 'Nao foi possivel reativar o voluntario.'
+                : 'Nao foi possivel inativar o voluntario.');
         } finally {
             setSubmitting(false);
         }
@@ -146,31 +164,71 @@ export const Users: React.FC = () => {
                     {error}
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {sortedUsers.map((item) => (
-                        <motion.div
-                            key={item.id}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            onClick={() => openActionModal(item)}
-                            className={`glass-panel p-5 rounded-2xl border border-white/50 dark:border-slate-700 transition-all ${item.role === 'ADMIN'
-                                ? 'hover:border-amber-300 dark:hover:border-amber-600'
-                                : 'hover:border-slate-300 dark:hover:border-slate-600'
-                                } ${user?.role === 'ADMIN' ? 'cursor-pointer' : ''}`}
-                        >
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                                <div className="font-semibold text-slate-800 dark:text-slate-100">{item.name}</div>
-                                <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.role === 'ADMIN'
-                                    ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                    }`}>
-                                    {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
+                <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {sortedActiveUsers.map((item) => (
+                            <motion.div
+                                key={item.id}
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                onClick={() => openActionModal(item)}
+                                className={`glass-panel p-5 rounded-2xl border border-white/50 dark:border-slate-700 transition-all ${item.role === 'ADMIN'
+                                    ? 'hover:border-amber-300 dark:hover:border-amber-600'
+                                    : 'hover:border-slate-300 dark:hover:border-slate-600'
+                                    } ${user?.role === 'ADMIN' ? 'cursor-pointer' : ''}`}
+                            >
+                                <div className="flex items-start justify-between gap-2 mb-2">
+                                    <div className="font-semibold text-slate-800 dark:text-slate-100">{item.name}</div>
+                                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.role === 'ADMIN'
+                                        ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                        }`}>
+                                        {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
+                                    </span>
+                                </div>
+                                <div className="text-sm text-slate-500 dark:text-slate-400 font-mono">@{item.login}</div>
+                            </motion.div>
+                        ))}
+                    </div>
+
+                    {sortedInactiveUsers.length > 0 && (
+                        <div className="pt-6">
+                            <div className="flex items-center gap-3">
+                                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+                                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                                    Voluntarios Inativos
                                 </span>
+                                <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
                             </div>
-                            <div className="text-sm text-slate-500 dark:text-slate-400 font-mono">@{item.login}</div>
-                        </motion.div>
-                    ))}
-                </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                                {sortedInactiveUsers.map((item) => (
+                                    <motion.div
+                                        key={item.id}
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        onClick={() => openActionModal(item)}
+                                        className={`glass-panel p-5 rounded-2xl border border-white/50 dark:border-slate-700 transition-all opacity-70 ${item.role === 'ADMIN'
+                                            ? 'hover:border-amber-300 dark:hover:border-amber-600'
+                                            : 'hover:border-slate-300 dark:hover:border-slate-600'
+                                            } ${user?.role === 'ADMIN' ? 'cursor-pointer' : ''}`}
+                                    >
+                                        <div className="flex items-start justify-between gap-2 mb-2">
+                                            <div className="font-semibold text-slate-800 dark:text-slate-100">{item.name}</div>
+                                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.role === 'ADMIN'
+                                                ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                                }`}>
+                                                {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
+                                            </span>
+                                        </div>
+                                        <div className="text-sm text-slate-500 dark:text-slate-400 font-mono">@{item.login}</div>
+                                    </motion.div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </>
             )}
 
             <Modal
@@ -185,10 +243,16 @@ export const Users: React.FC = () => {
                         <Pencil size={16} />
                         Atualizar registro
                     </Button>
-                    <Button variant="danger" className="w-full" onClick={openDeleteModal}>
-                        <Trash2 size={16} />
-                        Deletar voluntario
-                    </Button>
+                    {actionUser?.active ? (
+                        <Button variant="danger" className="w-full" onClick={() => openStatusModal('deactivate')}>
+                            <Trash2 size={16} />
+                            Inativar voluntario
+                        </Button>
+                    ) : (
+                        <Button variant="success" className="w-full" onClick={() => openStatusModal('reactivate')}>
+                            Reativar voluntario
+                        </Button>
+                    )}
                 </div>
             </Modal>
 
@@ -246,15 +310,51 @@ export const Users: React.FC = () => {
             <Modal
                 open={deleteModalOpen && !!actionUser}
                 onClose={() => setDeleteModalOpen(false)}
-                title="Remover voluntario?"
-                subtitle={actionUser ? `Confirmar exclusao de ${actionUser.name}. Esta acao nao pode ser desfeita.` : undefined}
+                title={statusAction === 'reactivate' ? 'Reativar voluntario?' : 'Inativar voluntario?'}
+                subtitle={actionUser
+                    ? statusAction === 'reactivate'
+                        ? `Confirmar reativacao de ${actionUser.name}.`
+                        : `Confirmar inativacao de ${actionUser.name}. Esta acao pode ser desfeita por um admin.`
+                    : undefined}
                 size="sm"
             >
                 <div className="flex justify-end gap-2">
                     <Button variant="ghost" onClick={() => setDeleteModalOpen(false)}>Cancelar</Button>
-                    <Button variant="danger" isLoading={submitting} onClick={handleDelete}>Remover</Button>
+                    <Button
+                        variant={statusAction === 'reactivate' ? 'success' : 'danger'}
+                        isLoading={submitting}
+                        onClick={handleStatusUpdate}
+                    >
+                        {statusAction === 'reactivate' ? 'Reativar' : 'Inativar'}
+                    </Button>
                 </div>
             </Modal>
+
+            {user?.role === 'ADMIN' && !loading && !error && (
+                <div className="pt-6">
+                    <div className="flex items-center gap-3">
+                        <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                            Ajustes
+                        </span>
+                        <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
+                    </div>
+
+                    <div className="mt-4">
+                        <SettingsActionCard
+                            title="Conta"
+                            description="Trocar senha"
+                            icon={Lock}
+                            onClick={() => setPasswordModalOpen(true)}
+                        />
+                    </div>
+                </div>
+            )}
+
+            <ChangePasswordModal
+                open={passwordModalOpen}
+                onClose={() => setPasswordModalOpen(false)}
+            />
 
             <Modal
                 open={createModalOpen}

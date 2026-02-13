@@ -9,6 +9,7 @@ import { Attendance } from './pages/Attendance';
 import { Sundays } from './pages/Sundays';
 import { Users } from './pages/Users';
 import { Terms } from './pages/Terms';
+import { Settings } from './pages/Settings';
 import { Layout } from './components/Layout';
 import { GlobalErrorModal } from './components/GlobalErrorModal';
 import { CookieBanner } from './components/CookieBanner';
@@ -70,7 +71,7 @@ const AppRoutes = () => {
 
             <Route path="/settings" element={
                 <ProtectedRoute>
-                    <div className="flex items-center justify-center h-[50vh] text-slate-400">Em desenvolvimento...</div>
+                    <Settings />
                 </ProtectedRoute>
             } />
 

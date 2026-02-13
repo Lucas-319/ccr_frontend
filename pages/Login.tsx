@@ -4,13 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
-import { Lock, User as UserIcon } from 'lucide-react';
+import { Eye, EyeOff, Lock, User as UserIcon } from 'lucide-react';
 import { playSound } from '../utils';
 import { getCookieConsent, getLoginCookies, setLoginCookies, clearLoginCookies } from '../cookies';
 
 export const Login: React.FC = () => {
     const [login, setLogin] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [rememberLogin, setRememberLogin] = useState(false);
@@ -96,9 +97,12 @@ export const Login: React.FC = () => {
                                 className="bg-slate-50/50 dark:bg-slate-800/50"
                             />
                             <Input
-                                type="password"
+                                type={showPassword ? 'text' : 'password'}
                                 placeholder="Senha"
                                 icon={<Lock size={18} />}
+                                rightIcon={showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                rightIconAriaLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                                onRightIconClick={() => setShowPassword((prev) => !prev)}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 className="bg-slate-50/50 dark:bg-slate-800/50"
@@ -141,7 +145,7 @@ export const Login: React.FC = () => {
 
                     <div className="mt-8 text-center">
                         <p className="text-xs text-slate-400 dark:text-slate-500">
-                            &copy; 2026 CCR Ministerio Infantil. <br />Feito com ❤️ para o Reino.
+                            &copy; 2026 CCR Ministério Infantil. <br />Feito com ❤️ para o Reino.
                         </p>
                     </div>
                 </div>
