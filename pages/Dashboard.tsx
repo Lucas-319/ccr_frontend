@@ -35,7 +35,7 @@ export const Dashboard: React.FC = () => {
   const [volunteersCount, setVolunteersCount] = useState(0);
   const [alertCount, setAlertCount] = useState(0);
   const [nextSundays, setNextSundays] = useState<SundayCalendarItem[]>([]);
-  const [shiftLabel, setShiftLabel] = useState('Turno da Manha');
+  const [shiftLabel, setShiftLabel] = useState('Turno da Manhã');
 
   const formatVolunteerName = (fullName: string) => {
     const firstName = getFirstName(fullName);
@@ -47,7 +47,7 @@ export const Dashboard: React.FC = () => {
     const loadStats = async () => {
       const today = new Date();
       const shift = today.getHours() < 15 ? 'MORNING' : 'NIGHT';
-      setShiftLabel(shift === 'MORNING' ? 'Turno da Manha' : 'Turno da Noite');
+      setShiftLabel(shift === 'MORNING' ? 'Turno da Manhã' : 'Turno da Noite');
 
       try {
         const children = await api.request<Child[]>('/children');

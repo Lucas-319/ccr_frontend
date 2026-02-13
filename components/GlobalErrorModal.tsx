@@ -13,11 +13,11 @@ interface ApiErrorDetail {
 
 const getTitle = (detail: ApiErrorDetail | null) => {
     if (!detail) return 'Erro';
-    if (detail.action === 'login') return 'Sessao expirada';
-    if (detail.status === 400) return 'Dados invalidos';
-    if (detail.status === 401) return 'Nao autorizado';
+    if (detail.action === 'login') return 'Sessão expirada';
+    if (detail.status === 400) return 'Dados inválidos';
+    if (detail.status === 401) return 'Não autorizado';
     if (detail.status === 403) return 'Acesso negado';
-    if (detail.status === 404) return 'Nao encontrado';
+    if (detail.status === 404) return 'Não encontrado';
     if (detail.status === 409) return 'Conflito de dados';
     if (detail.status === 500) return 'Erro interno';
     if (detail.status) return `Erro ${detail.status}`;
@@ -27,20 +27,20 @@ const getTitle = (detail: ApiErrorDetail | null) => {
 const getSubtitle = (detail: ApiErrorDetail | null) => {
     if (!detail) return undefined;
     if (detail.action === 'login') {
-        return 'Sua sessao expirou. Faca login novamente para continuar.';
+        return 'Sua sessão expirou. Faça login novamente para continuar.';
     }
     if (detail.status === 400) {
-        return detail.message || 'Nao foi possivel processar a requisicao. Verifique os campos e tente novamente.';
+        return detail.message || 'Não foi possível processar a requisição. Verifique os campos e tente novamente.';
     }
     if (detail.status === 401) {
-        return detail.message || 'Sua sessao nao e valida para esta acao. Faca login novamente e tente de novo.';
+        return detail.message || 'Sua sessão não é válida para esta ação. Faça login novamente e tente de novo.';
     }
     if (detail.status === 403) {
-        const base = detail.message || 'Voce nao tem permissao para executar esta acao.';
+        const base = detail.message || 'Você não tem permissão para executar esta ação.';
         return `${base} Procure um Administrador.`;
     }
     if (detail.status === 404) {
-        return detail.message || 'Recurso nao encontrado. Verifique se os dados estao corretos.';
+        return detail.message || 'Recurso não encontrado. Verifique se os dados estão corretos.';
     }
     if (detail.status === 409) {
         return detail.message || 'Conflito de dados. Verifique se ja existe um registro semelhante.';
@@ -62,9 +62,9 @@ export const GlobalErrorModal: React.FC = () => {
         const handler = (event: Event) => {
             const customEvent = event as CustomEvent<ApiErrorDetail>;
 
-            // Na tela de login, o erro 403 (usuario inativo / acesso negado)
-            // ja aparece inline; evitar modal duplicado.
-            if (pathname === '/login' && customEvent.detail?.status === 403) {
+            // Na tela de login, nenhum modal de erro deve aparecer.
+            // Os erros sao exibidos inline na propria tela.
+            if (pathname === '/login') {
                 return;
             }
 

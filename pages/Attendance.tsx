@@ -148,8 +148,8 @@ export const Attendance: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Presenca</h1>
-                <p className="text-slate-500 dark:text-slate-400 text-base">Marque a presenca das criancas por domingo</p>
+                <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Presença</h1>
+                <p className="text-slate-500 dark:text-slate-400 text-base">Marque a presença das crianças por domingo</p>
             </div>
 
             <div className="glass-panel p-4 md:p-6 rounded-3xl border border-white/50 dark:border-slate-700 bg-gradient-to-r from-primary-50/40 to-transparent dark:from-primary-900/20">
@@ -173,7 +173,7 @@ export const Attendance: React.FC = () => {
                             value={selectedShift}
                             onChange={(e) => setSelectedShift(e.target.value as 'MORNING' | 'NIGHT')}
                         >
-                            <option value="MORNING">🌅 Manha</option>
+                            <option value="MORNING">🌅 Manhã</option>
                             <option value="NIGHT">🌙 Noite</option>
                         </select>
                     </div>

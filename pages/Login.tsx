@@ -50,11 +50,25 @@ export const Login: React.FC = () => {
             playSound('success');
             navigate('/dashboard');
         } catch (err: any) {
-            const rawMessage = err?.message || 'Falha ao entrar. Verifique suas credenciais.';
-            if (typeof rawMessage === 'string' && rawMessage.toLowerCase().includes('acesso negado')) {
-                setError('Acesso Negado. Procure um Administrador.');
+            const rawMessage = String(err?.message || '').trim();
+            const lower = rawMessage.toLowerCase();
+
+            if (lower.includes('acesso negado') || lower.includes('forbidden')) {
+                setError('Acesso negado. Procure um Administrador.');
+            } else if (
+                lower.includes('credenciais inválidas') ||
+                lower.includes('credenciais invalidas') ||
+                lower.includes('invalid') ||
+                lower.includes('credential') ||
+                lower.includes('senha') ||
+                lower.includes('usuario') ||
+                lower.includes('usuário')
+            ) {
+                setError('Usuário ou senha inválidos.');
+            } else if (lower.includes('conectar ao servidor') || lower.includes('failed to fetch') || lower.includes('networkerror')) {
+                setError('Não foi possível conectar ao servidor.');
             } else {
-                setError(rawMessage);
+                setError('Não foi possível entrar. Tente novamente.');
             }
             playSound('error');
         } finally {

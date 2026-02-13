@@ -93,7 +93,7 @@ export const Sundays: React.FC = () => {
             setReportData(data);
         } catch (e) {
             setReportData([]);
-            setReportError('Nao foi possivel carregar o relatorio do domingo.');
+            setReportError('Não foi possível carregar o relatório do domingo.');
         } finally {
             setReportLoading(false);
         }
@@ -111,7 +111,7 @@ export const Sundays: React.FC = () => {
             setCalendar(data);
             setError('');
         } catch (e) {
-            setError('Nao foi possivel carregar o calendario.');
+            setError('Não foi possível carregar o calendário.');
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -158,7 +158,7 @@ export const Sundays: React.FC = () => {
             }
             await loadCalendar();
         } catch (e) {
-            setError('Nao foi possivel atualizar a disponibilidade.');
+            setError('Não foi possível atualizar a disponibilidade.');
         }
     };
 
@@ -182,7 +182,7 @@ export const Sundays: React.FC = () => {
                 await fetchReport(removeTarget.date, removeTarget.shift);
             }
         } catch (e) {
-            setError('Nao foi possivel remover a disponibilidade.');
+            setError('Não foi possível remover a disponibilidade.');
         } finally {
             setRemoveModalOpen(false);
             setRemoveTarget(null);
@@ -211,7 +211,7 @@ export const Sundays: React.FC = () => {
                 await fetchReport(removeAttendanceTarget.date, removeAttendanceTarget.shift);
             }
         } catch (e) {
-            setError('Nao foi possivel remover a presenca.');
+            setError('Não foi possível remover a presença.');
         } finally {
             setRemoveAttendanceModalOpen(false);
             setRemoveAttendanceTarget(null);
@@ -249,7 +249,7 @@ export const Sundays: React.FC = () => {
                 await fetchReport(reportMeta.date, reportMeta.shift);
             }
         } catch (error) {
-            setError('Nao foi possivel registrar a presenca.');
+            setError('Não foi possível registrar a presença.');
         } finally {
             setSubmitting(false);
         }
@@ -260,7 +260,7 @@ export const Sundays: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Domingos</h1>
-                    <p className="text-slate-500 dark:text-slate-400 text-base">Disponibilidade e presencas do mes</p>
+                    <p className="text-slate-500 dark:text-slate-400 text-base">Disponibilidade e presenças do mês</p>
                 </div>
                 <div className="flex items-center gap-2">
                     <Button variant="secondary" onClick={() => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1))}>
@@ -337,19 +337,19 @@ export const Sundays: React.FC = () => {
                                         >
                                             <div className="flex items-center justify-between mb-3">
                                                 <div className="font-bold text-lg text-slate-700 dark:text-slate-200">
-                                                    {report.shift === 'MORNING' ? '🌅 Manha' : '🌙 Noite'}
+                                                    {report.shift === 'MORNING' ? '🌅 Manhã' : '🌙 Noite'}
                                                 </div>
                                                 <div className={`text-xs font-semibold px-2 py-1 rounded-full ${report.remainingSlots === 0
                                                     ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300'
                                                     : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
                                                     }`}>
-                                                    {report.availableUsers.length} disponiveis
+                                                    {report.availableUsers.length} disponíveis
                                                 </div>
                                             </div>
 
                                             {report.availableUsers.length > 0 && (
                                                 <div className="mb-3 p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                                                    <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">Voluntarios:</p>
+                                                    <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">Voluntários:</p>
                                                     <div className="flex flex-wrap gap-1">
                                                         {report.availableUsers.map((userItem) => (
                                                             <span
@@ -405,7 +405,7 @@ export const Sundays: React.FC = () => {
                                                     }}
                                                 >
                                                     <CheckCircle size={16} />
-                                                    Registrar presenca
+                                                    Registrar presença
                                                 </Button>
                                             </div>
                                         </div>
@@ -423,18 +423,18 @@ export const Sundays: React.FC = () => {
                     setAttendanceModalOpen(false);
                     setChildSearchTerm('');
                 }}
-                title="Registrar presenca"
-                subtitle={`${selectedDate} - ${selectedShift === 'MORNING' ? 'Manha' : 'Noite'}`}
+                title="Registrar presença"
+                subtitle={`${selectedDate} - ${selectedShift === 'MORNING' ? 'Manhã' : 'Noite'}`}
                 size="md"
             >
                 <form onSubmit={handleAttendanceSubmit} className="space-y-4">
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Buscar crianca</label>
+                        <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Buscar criança</label>
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                             <input
                                 type="text"
-                                placeholder="Digite o nome da crianca..."
+                                placeholder="Digite o nome da criança..."
                                 className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 value={childSearchTerm}
                                 onChange={(e) => setChildSearchTerm(e.target.value)}
@@ -442,7 +442,7 @@ export const Sundays: React.FC = () => {
                         </div>
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Crianca</label>
+                        <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Criança</label>
                         <select
                             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                             value={selectedChildId}
@@ -450,7 +450,7 @@ export const Sundays: React.FC = () => {
                             required
                         >
                             {filteredChildren.length === 0 ? (
-                                <option value="" disabled>Nenhuma crianca encontrada</option>
+                                <option value="" disabled>Nenhuma criança encontrada</option>
                             ) : (
                                 filteredChildren.map((child) => (
                                     <option key={child.id} value={child.id}>{child.name}</option>
@@ -473,7 +473,7 @@ export const Sundays: React.FC = () => {
                         <Button type="button" variant="ghost" onClick={() => setAttendanceModalOpen(false)}>Cancelar</Button>
                         <Button type="submit" isLoading={submitting}>
                             <UserPlus size={16} />
-                            Salvar presenca
+                            Salvar presença
                         </Button>
                     </div>
                 </form>
@@ -482,8 +482,8 @@ export const Sundays: React.FC = () => {
             <Modal
                 open={reportModalOpen && !!reportMeta}
                 onClose={() => setReportModalOpen(false)}
-                title="Relatorio do Domingo"
-                subtitle={reportMeta ? `${reportMeta.date} - ${reportMeta.shift === 'MORNING' ? 'Manha' : 'Noite'}` : undefined}
+                title="Relatório do Domingo"
+                subtitle={reportMeta ? `${reportMeta.date} - ${reportMeta.shift === 'MORNING' ? 'Manhã' : 'Noite'}` : undefined}
                 size="lg"
             >
                 {reportLoading ? (
@@ -501,9 +501,9 @@ export const Sundays: React.FC = () => {
                 ) : (
                     <div className="space-y-6">
                         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-                            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Voluntarios disponiveis</h3>
+                            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Voluntários disponíveis</h3>
                             {reportData[0].availableUsers.length === 0 ? (
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Nenhum voluntario marcado.</p>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">Nenhum voluntário marcado.</p>
                             ) : (
                                 <div className="flex flex-wrap gap-2">
                                     {reportData[0].availableUsers.map((userItem) => (
@@ -528,9 +528,9 @@ export const Sundays: React.FC = () => {
                         </div>
 
                         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-                            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Presencas registradas</h3>
+                            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Presenças registradas</h3>
                             {reportData[0].attendances.filter(att => att.present).length === 0 ? (
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma presenca registrada.</p>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma presença registrada.</p>
                             ) : (
                                 <div className="space-y-2">
                                     {reportData[0].attendances
@@ -561,7 +561,7 @@ export const Sundays: React.FC = () => {
                 open={removeModalOpen && !!removeTarget}
                 onClose={() => setRemoveModalOpen(false)}
                 title="Remover disponibilidade?"
-                subtitle={removeTarget ? `Confirmar remocao de ${removeTarget.userName} em ${removeTarget.date} (${removeTarget.shift === 'MORNING' ? 'Manha' : 'Noite'}).` : undefined}
+                subtitle={removeTarget ? `Confirmar remoção de ${removeTarget.userName} em ${removeTarget.date} (${removeTarget.shift === 'MORNING' ? 'Manhã' : 'Noite'}).` : undefined}
                 size="sm"
             >
                 <div className="flex justify-end gap-2">
@@ -574,7 +574,7 @@ export const Sundays: React.FC = () => {
                 open={removeAttendanceModalOpen && !!removeAttendanceTarget}
                 onClose={() => setRemoveAttendanceModalOpen(false)}
                 title="Remover presença?"
-                subtitle={removeAttendanceTarget ? `Confirmar remocao da presenca de ${removeAttendanceTarget.childName}?` : undefined}
+                subtitle={removeAttendanceTarget ? `Confirmar remoção da presença de ${removeAttendanceTarget.childName}?` : undefined}
                 size="sm"
             >
                 <div className="flex justify-end gap-2">

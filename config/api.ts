@@ -12,6 +12,58 @@ const emitApiError = (payload: ApiErrorPayload) => {
   window.dispatchEvent(new CustomEvent<ApiErrorPayload>('api-error', { detail: payload }));
 };
 
+const translateApiMessage = (message: string, status?: number): string => {
+  const raw = (message || '').trim();
+  if (!raw) return raw;
+  const lower = raw.toLowerCase();
+
+  // Keep already-PT messages as-is.
+  const hasPtHints = /nao|não|voce|você|sessao|sessão|acesso|senha|usuario|usuário|possivel|possível/.test(lower);
+  if (hasPtHints) return raw;
+
+  if (status === 401) {
+    if (lower.includes('invalid') && lower.includes('credential')) return 'Credenciais inválidas.';
+    if (lower.includes('bad credentials')) return 'Credenciais inválidas.';
+  }
+
+  if (status === 403) {
+    if (lower.includes('access denied') || lower.includes('forbidden')) return 'Acesso negado.';
+  }
+
+  if (status === 404) {
+    if (lower.includes('not found')) return 'Recurso não encontrado.';
+  }
+
+  if (status === 409) {
+    if (lower.includes('attendance already registered')) {
+      return 'Presença já registrada para esta criança nesta data/turno.';
+    }
+    if (lower.includes('already registered') && lower.includes('shift')) {
+      return 'Você já marcou disponibilidade para este turno.';
+    }
+    if (lower.includes('no slots') || lower.includes('no more slots') || lower.includes('slots available')) {
+      return 'Não há mais vagas disponíveis para este turno.';
+    }
+  }
+
+  if (status === 400) {
+    if (lower.includes('current password') && (lower.includes('invalid') || lower.includes('incorrect') || lower.includes('wrong'))) {
+      return 'Senha atual incorreta.';
+    }
+    if (lower.includes('currentpassword') && (lower.includes('invalid') || lower.includes('incorrect') || lower.includes('wrong'))) {
+      return 'Senha atual incorreta.';
+    }
+    if (lower === 'validation failed') return 'Falha de validação.';
+    if (lower.includes('invalid value') && lower.includes('allowed values')) {
+      return raw
+        .replace(/Invalid value\.?/i, 'Valor inválido.')
+        .replace(/Allowed values:/i, 'Valores aceitos:');
+    }
+  }
+
+  return raw;
+};
+
 class ApiService {
   private static instance: ApiService;
   private token: string | null = localStorage.getItem('ccr_token');
@@ -79,13 +131,13 @@ class ApiService {
         const isExpired = await this.checkTokenHealth();
         if (isExpired) {
           this.clearToken();
-          emitApiError({ message: 'Sessao expirada. Faca login novamente.', status: 401, action: 'login' });
+          emitApiError({ message: 'Sessão expirada. Faça login novamente.', status: 401, action: 'login' });
           notified = true;
-          throw new Error('Sessao expirada. Faca login novamente.');
+          throw new Error('Sessão expirada. Faça login novamente.');
         }
-        emitApiError({ message: 'Nao autorizado.', status: 401 });
+        emitApiError({ message: 'Não autorizado.', status: 401 });
         notified = true;
-        throw new Error('Nao autorizado.');
+        throw new Error('Não autorizado.');
       }
 
       if (response.status === 403) {
@@ -97,18 +149,20 @@ class ApiService {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         let details: string[] | undefined;
-        let message = errorData.message || 'Ocorreu um erro na requisicao.';
+        let message = errorData.message || 'Ocorreu um erro na requisição.';
         if (Array.isArray(errorData.errors) && errorData.errors.length > 0) {
           details = errorData.errors
-            .map((item: { field?: string; message?: string }) => `${item.field || 'campo'}: ${item.message || 'invalido'}`)
+            .map((item: { field?: string; message?: string }) => `${item.field || 'campo'}: ${item.message || 'inválido'}`)
             .filter(Boolean);
           if (details.length > 0) {
             message = errorData.message || 'Validation failed';
           }
         }
-        emitApiError({ message, status: response.status, details });
+
+        const translatedMessage = translateApiMessage(message, response.status);
+        emitApiError({ message: translatedMessage, status: response.status, details });
         notified = true;
-        throw new Error(message);
+        throw new Error(translatedMessage);
       }
 
       // Handle 204 No Content
@@ -122,9 +176,9 @@ class ApiService {
       if (error instanceof Error) {
         const message = error.message.toLowerCase();
         if (!notified && (message.includes('failed to fetch') || message.includes('networkerror'))) {
-          emitApiError({ message: 'Nao foi possivel conectar ao servidor. Verifique sua conexao.' });
+          emitApiError({ message: 'Não foi possível conectar ao servidor. Verifique sua conexão.' });
           notified = true;
-          throw new Error('Nao foi possivel conectar ao servidor. Verifique sua conexao.');
+          throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão.');
         }
       }
       if (!notified && error instanceof Error) {

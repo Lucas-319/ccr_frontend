@@ -38,7 +38,7 @@ export const Children: React.FC = () => {
             setError('');
         } catch (error) {
             console.error(error);
-            setError('Nao foi possivel carregar as criancas.');
+            setError('Não foi possível carregar as crianças.');
         } finally {
             setLoading(false);
         }
@@ -261,7 +261,7 @@ export const Children: React.FC = () => {
 
                                 <div className="mt-4" onClick={(e) => e.stopPropagation()}>
                                     <Button variant="secondary" className="w-full" onClick={() => openAttendanceModal(child)}>
-                                        Dar Presenca
+                                        Dar Presença
                                     </Button>
                                 </div>
                             </motion.div>
@@ -317,7 +317,7 @@ export const Children: React.FC = () => {
             <Modal
                 open={attendanceModalOpen && !!attendanceChild}
                 onClose={() => setAttendanceModalOpen(false)}
-                title="Dar Presenca"
+                title="Dar Presença"
                 subtitle={attendanceChild?.name}
                 size="md"
             >
@@ -343,7 +343,7 @@ export const Children: React.FC = () => {
                                 value={selectedShift}
                                 onChange={(e) => setSelectedShift(e.target.value as 'MORNING' | 'NIGHT')}
                             >
-                                <option value="MORNING">Manha</option>
+                                <option value="MORNING">Manhã</option>
                                 <option value="NIGHT">Noite</option>
                             </select>
                         </div>
@@ -361,7 +361,7 @@ export const Children: React.FC = () => {
 
                     <div className="pt-4 flex justify-end gap-3">
                         <Button type="button" variant="ghost" onClick={() => setAttendanceModalOpen(false)}>Cancelar</Button>
-                        <Button type="submit" isLoading={attendanceSubmitting}>Salvar Presenca</Button>
+                        <Button type="submit" isLoading={attendanceSubmitting}>Salvar Presença</Button>
                     </div>
                 </form>
             </Modal>

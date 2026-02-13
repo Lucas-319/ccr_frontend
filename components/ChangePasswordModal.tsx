@@ -41,7 +41,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
         setSuccess('');
 
         if (newPassword !== confirmPassword) {
-            setError('As senhas novas nao conferem.');
+            setError('As senhas novas não conferem.');
             return;
         }
 
@@ -59,7 +59,19 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             setNewPassword('');
             setConfirmPassword('');
         } catch (e) {
-            setError('Nao foi possivel atualizar a senha. Verifique a senha atual.');
+            const status = e?.status;
+            const msg = String(e?.message ?? '').toLowerCase();
+
+            if (
+                status === 400 &&
+                (msg.includes('current password') ||
+                    msg.includes('senha atual'))
+            ) {
+                setError('Senha atual incorreta. Tente novamente.');
+                return;
+            }
+
+            setError('Não foi possível atualizar a senha. Tente novamente.');
         } finally {
             setSubmitting(false);
         }
@@ -101,7 +113,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
                     type={showConfirm ? 'text' : 'password'}
                     icon={<Lock size={16} />}
                     rightIcon={showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
-                    rightIconAriaLabel={showConfirm ? 'Ocultar confirmacao de senha' : 'Mostrar confirmacao de senha'}
+                    rightIconAriaLabel={showConfirm ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
                     onRightIconClick={() => setShowConfirm((prev) => !prev)}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}

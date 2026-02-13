@@ -18,7 +18,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     { path: '/attendance', label: 'Presença', icon: UserCheck },
     { path: '/sundays', label: 'Domingos', icon: Calendar },
     ...(user?.role === 'ADMIN'
-      ? [{ path: '/users', label: 'Voluntarios', icon: Users }]
+      ? [{ path: '/users', label: 'Voluntários', icon: Users }]
       : [{ path: '/settings', label: 'Ajustes', icon: Settings }]),
   ];
 

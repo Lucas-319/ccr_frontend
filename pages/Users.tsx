@@ -32,7 +32,7 @@ export const Users: React.FC = () => {
             setUsers(data);
             setError('');
         } catch (e) {
-            setError('Nao foi possivel carregar os voluntarios.');
+            setError('Não foi possível carregar os voluntários.');
         } finally {
             setLoading(false);
         }
@@ -54,7 +54,7 @@ export const Users: React.FC = () => {
             setCreateModalOpen(false);
             await loadUsers();
         } catch (e) {
-            setError('Nao foi possivel criar o voluntario.');
+            setError('Não foi possível criar o voluntário.');
         } finally {
             setSubmitting(false);
         }
@@ -121,7 +121,7 @@ export const Users: React.FC = () => {
             setEditModalOpen(false);
             await loadUsers();
         } catch (e) {
-            setError('Nao foi possivel atualizar o voluntario.');
+            setError('Não foi possível atualizar o voluntário.');
         } finally {
             setSubmitting(false);
         }
@@ -140,8 +140,8 @@ export const Users: React.FC = () => {
             await loadUsers();
         } catch (e) {
             setError(statusAction === 'reactivate'
-                ? 'Nao foi possivel reativar o voluntario.'
-                : 'Nao foi possivel inativar o voluntario.');
+                ? 'Não foi possível reativar o voluntário.'
+                : 'Não foi possível inativar o voluntário.');
         } finally {
             setSubmitting(false);
         }
@@ -151,8 +151,8 @@ export const Users: React.FC = () => {
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Voluntarios</h1>
-                    <p className="text-slate-500 dark:text-slate-400 text-base">Cadastro e gestao de voluntarios</p>
+                    <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Voluntários</h1>
+                    <p className="text-slate-500 dark:text-slate-400 text-base">Cadastro e gestão de voluntários</p>
                 </div>
                 {user?.role === 'ADMIN' && (
                     <Button onClick={() => setCreateModalOpen(true)} className="bg-primary-600 hover:bg-primary-500 text-white shadow-lg shadow-primary-500/30">
@@ -191,11 +191,11 @@ export const Users: React.FC = () => {
                                             ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                                             }`}>
-                                            {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
+                                            {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntário'}
                                         </span>
                                         {isCurrentUser(item) && (
                                             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-800 dark:text-primary-300">
-                                                Voce
+                                                Você
                                             </span>
                                         )}
                                     </div>
@@ -210,7 +210,7 @@ export const Users: React.FC = () => {
                             <div className="flex items-center gap-3">
                                 <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
                                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
-                                    Voluntarios Inativos
+                                    Voluntários Inativos
                                 </span>
                                 <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
                             </div>
@@ -234,11 +234,11 @@ export const Users: React.FC = () => {
                                                     ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
                                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                                                     }`}>
-                                                    {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
+                                                    {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntário'}
                                                 </span>
                                                 {isCurrentUser(item) && (
                                                     <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-800 dark:text-primary-300">
-                                                        Voce
+                                                        Você
                                                     </span>
                                                 )}
                                             </div>
@@ -255,8 +255,8 @@ export const Users: React.FC = () => {
             <Modal
                 open={actionModalOpen && !!actionUser}
                 onClose={() => setActionModalOpen(false)}
-                title={actionUser?.name || 'Voluntario'}
-                subtitle={actionUser?.role === 'ADMIN' ? 'Administrador' : 'Voluntario'}
+                title={actionUser?.name || 'Voluntário'}
+                subtitle={actionUser?.role === 'ADMIN' ? 'Administrador' : 'Voluntário'}
                 size="sm"
             >
                 <div className="space-y-2">
@@ -275,16 +275,16 @@ export const Users: React.FC = () => {
                             }}
                         >
                             <Trash2 size={16} />
-                            Inativar voluntario
+                            Inativar voluntário
                         </Button>
                     ) : (
                         <Button variant="success" className="w-full" onClick={() => openStatusModal('reactivate')}>
-                            Reativar voluntario
+                            Reativar voluntário
                         </Button>
                     )}
                     {actionUser?.active && actionUser && isCurrentUser(actionUser) && (
                         <div className="text-xs text-slate-500 dark:text-slate-400 text-center pt-1">
-                            Voce nao pode inativar sua propria conta.
+                            Você não pode inativar sua própria conta.
                         </div>
                     )}
                 </div>
@@ -293,7 +293,7 @@ export const Users: React.FC = () => {
             <Modal
                 open={editModalOpen && !!actionUser}
                 onClose={() => setEditModalOpen(false)}
-                title="Atualizar voluntario"
+                title="Atualizar voluntário"
                 subtitle={actionUser?.name}
                 size="md"
             >
@@ -308,7 +308,7 @@ export const Users: React.FC = () => {
                         />
                         <Input
                             label="Login"
-                            placeholder="voluntario"
+                            placeholder="Voluntário"
                             required
                             value={editForm.login}
                             onChange={(e) => setEditForm({ ...editForm, login: e.target.value })}
@@ -329,7 +329,7 @@ export const Users: React.FC = () => {
                                 value={editForm.role}
                                 onChange={(e) => setEditForm({ ...editForm, role: e.target.value as 'ADMIN' | 'USER' })}
                             >
-                                <option value="USER">Voluntario</option>
+                                <option value="USER">Voluntário</option>
                                 <option value="ADMIN">Administrador</option>
                             </select>
                         </div>
@@ -344,11 +344,11 @@ export const Users: React.FC = () => {
             <Modal
                 open={deleteModalOpen && !!actionUser}
                 onClose={() => setDeleteModalOpen(false)}
-                title={statusAction === 'reactivate' ? 'Reativar voluntario?' : 'Inativar voluntario?'}
+                title={statusAction === 'reactivate' ? 'Reativar voluntário?' : 'Inativar voluntário?'}
                 subtitle={actionUser
                     ? statusAction === 'reactivate'
-                        ? `Confirmar reativacao de ${actionUser.name}.`
-                        : `Confirmar inativacao de ${actionUser.name}. Esta acao pode ser desfeita por um admin.`
+                        ? `Confirmar reativação de ${actionUser.name}.`
+                        : `Confirmar inativação de ${actionUser.name}. Esta ação pode ser desfeita por um administrador.`
                     : undefined}
                 size="sm"
             >
@@ -408,7 +408,7 @@ export const Users: React.FC = () => {
                         />
                         <Input
                             label="Login"
-                            placeholder="voluntario"
+                            placeholder="Voluntário"
                             required
                             value={formData.login}
                             onChange={(e) => setFormData({ ...formData, login: e.target.value })}
@@ -430,14 +430,14 @@ export const Users: React.FC = () => {
                                 value={formData.role}
                                 onChange={(e) => setFormData({ ...formData, role: e.target.value as 'ADMIN' | 'USER' })}
                             >
-                                <option value="USER">Voluntario</option>
+                                <option value="USER">Voluntário</option>
                                 <option value="ADMIN">Administrador</option>
                             </select>
                         </div>
                     </div>
                     <div className="pt-4 flex justify-end gap-3">
                         <Button type="button" variant="ghost" onClick={() => setCreateModalOpen(false)}>Cancelar</Button>
-                        <Button type="submit" isLoading={submitting}>Cadastrar voluntario</Button>
+                        <Button type="submit" isLoading={submitting}>Cadastrar voluntário</Button>
                     </div>
                 </form>
             </Modal>
