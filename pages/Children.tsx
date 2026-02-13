@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { api } from '../config/api';
-import { Child } from '../types';
+import { Child, ChildAttendance } from '../types';
 import { formatMonthYear, playSound } from '../utils';
 
 export const Children: React.FC = () => {
@@ -154,24 +154,21 @@ export const Children: React.FC = () => {
             present,
         };
 
+        const attendanceExists = async () => {
+            const data = await api.request<ChildAttendance[]>(`/children/attendance?start=${selectedDate}&shift=${selectedShift}`);
+            return data.some((item) => String(item.child.id) === String(attendanceChild.id));
+        };
+
         try {
+            const exists = await attendanceExists();
             await api.request(`/children/${attendanceChild.id}/attendance`, {
-                method: 'POST',
+                method: exists ? 'PUT' : 'POST',
                 body: JSON.stringify(payload),
             });
             playSound('success');
             setAttendanceModalOpen(false);
         } catch (error) {
-            try {
-                await api.request(`/children/${attendanceChild.id}/attendance`, {
-                    method: 'PUT',
-                    body: JSON.stringify(payload),
-                });
-                playSound('success');
-                setAttendanceModalOpen(false);
-            } catch (err) {
-                playSound('error');
-            }
+            playSound('error');
         } finally {
             setAttendanceSubmitting(false);
         }
