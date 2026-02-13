@@ -50,7 +50,12 @@ export const Login: React.FC = () => {
             playSound('success');
             navigate('/dashboard');
         } catch (err: any) {
-            setError(err.message || 'Falha ao entrar. Verifique suas credenciais.');
+            const rawMessage = err?.message || 'Falha ao entrar. Verifique suas credenciais.';
+            if (typeof rawMessage === 'string' && rawMessage.toLowerCase().includes('acesso negado')) {
+                setError('Acesso Negado. Procure um Administrador.');
+            } else {
+                setError(rawMessage);
+            }
             playSound('error');
         } finally {
             setLoading(false);

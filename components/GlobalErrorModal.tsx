@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Modal } from './ui/Modal';
 import { Button } from './ui/Button';
+import { useAuth } from '../context/AuthContext';
 
 interface ApiErrorDetail {
     message: string;
@@ -34,7 +36,8 @@ const getSubtitle = (detail: ApiErrorDetail | null) => {
         return detail.message || 'Sua sessao nao e valida para esta acao. Faca login novamente e tente de novo.';
     }
     if (detail.status === 403) {
-        return detail.message || 'Voce nao tem permissao para executar esta acao.';
+        const base = detail.message || 'Voce nao tem permissao para executar esta acao.';
+        return `${base} Procure um Administrador.`;
     }
     if (detail.status === 404) {
         return detail.message || 'Recurso nao encontrado. Verifique se os dados estao corretos.';
@@ -49,24 +52,36 @@ const getSubtitle = (detail: ApiErrorDetail | null) => {
 };
 
 export const GlobalErrorModal: React.FC = () => {
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
+    const { logout } = useAuth();
     const [detail, setDetail] = useState<ApiErrorDetail | null>(null);
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
         const handler = (event: Event) => {
             const customEvent = event as CustomEvent<ApiErrorDetail>;
+
+            // Na tela de login, o erro 403 (usuario inativo / acesso negado)
+            // ja aparece inline; evitar modal duplicado.
+            if (pathname === '/login' && customEvent.detail?.status === 403) {
+                return;
+            }
+
             setDetail(customEvent.detail);
             setOpen(true);
         };
 
         window.addEventListener('api-error', handler as EventListener);
         return () => window.removeEventListener('api-error', handler as EventListener);
-    }, []);
+    }, [pathname]);
 
     const handleClose = () => {
         setOpen(false);
-        if (detail?.action === 'login') {
-            window.location.hash = '#/login';
+        const shouldGoLogin = detail?.action === 'login' || detail?.status === 403;
+        if (shouldGoLogin) {
+            logout();
+            navigate('/login', { replace: true });
         }
         setDetail(null);
     };
