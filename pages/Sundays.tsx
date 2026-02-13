@@ -13,6 +13,7 @@ export const Sundays: React.FC = () => {
     const [monthDate, setMonthDate] = useState(new Date());
     const [calendar, setCalendar] = useState<SundayCalendarResponse | null>(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
     const [children, setChildren] = useState<Child[]>([]);
 
@@ -36,6 +37,25 @@ export const Sundays: React.FC = () => {
     const [monthlyReportLoading, setMonthlyReportLoading] = useState(false);
     const [childSearchTerm, setChildSearchTerm] = useState('');
 
+    const getScrollContainer = (): HTMLElement | null => {
+        return (document.querySelector('main') as HTMLElement | null) ?? (document.scrollingElement as HTMLElement | null);
+    };
+
+    const captureScrollTop = (): number => {
+        const el = getScrollContainer();
+        if (el) return el.scrollTop;
+        return window.scrollY;
+    };
+
+    const restoreScrollTop = (top: number) => {
+        const el = getScrollContainer();
+        if (el) {
+            el.scrollTop = top;
+            return;
+        }
+        window.scrollTo(0, top);
+    };
+
     const monthLabel = useMemo(() => {
         return monthDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
     }, [monthDate]);
@@ -56,6 +76,15 @@ export const Sundays: React.FC = () => {
         return `${joined.slice(0, Math.max(0, maxChars - 3)).trimEnd()}...`;
     };
 
+    const checkAttendanceExists = (childId: string, date: string, shift: 'MORNING' | 'NIGHT'): boolean => {
+        if (!calendar) return false;
+        const sunday = calendar.sundays.find((s) => s.date === date);
+        if (!sunday) return false;
+        const report = sunday.reports.find((r) => r.shift === shift);
+        if (!report) return false;
+        return report.attendances.some((att) => att.child.id === childId);
+    };
+
     const fetchReport = async (date: string, shift: 'MORNING' | 'NIGHT') => {
         setReportLoading(true);
         setReportError('');
@@ -71,7 +100,12 @@ export const Sundays: React.FC = () => {
     };
 
     const loadCalendar = async () => {
-        setLoading(true);
+        const scrollTop = captureScrollTop();
+        if (!calendar) {
+            setLoading(true);
+        } else {
+            setRefreshing(true);
+        }
         try {
             const data = await api.request<SundayCalendarResponse>(`/sundays/calendar?month=${formatMonthYear(monthDate)}`);
             setCalendar(data);
@@ -80,6 +114,12 @@ export const Sundays: React.FC = () => {
             setError('Nao foi possivel carregar o calendario.');
         } finally {
             setLoading(false);
+            setRefreshing(false);
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    restoreScrollTop(scrollTop);
+                });
+            });
         }
     };
 
@@ -103,10 +143,8 @@ export const Sundays: React.FC = () => {
     useEffect(() => {
         if (!attendanceModalOpen) return;
         const nextId = filteredChildren[0]?.id || '';
-        if (nextId !== selectedChildId) {
-            setSelectedChildId(nextId);
-        }
-    }, [attendanceModalOpen, filteredChildren, selectedChildId]);
+        setSelectedChildId(nextId);
+    }, [attendanceModalOpen, filteredChildren]);
 
     const handleAvailability = async (date: string, shift: 'MORNING' | 'NIGHT', isAvailable: boolean) => {
         try {
@@ -195,24 +233,23 @@ export const Sundays: React.FC = () => {
         setSubmitting(true);
         const payload = { date: selectedDate, shift: selectedShift, present };
 
+        // Verifica se já existe presença registrada para decidir entre POST ou PUT
+        const attendanceExists = checkAttendanceExists(selectedChildId, selectedDate, selectedShift);
+        const method = attendanceExists ? 'PUT' : 'POST';
+
         try {
             await api.request(`/children/${selectedChildId}/attendance`, {
-                method: 'POST',
+                method,
                 body: JSON.stringify(payload),
             });
             setAttendanceModalOpen(false);
+            // Recarrega dados
             await loadCalendar();
-        } catch (error) {
-            try {
-                await api.request(`/children/${selectedChildId}/attendance`, {
-                    method: 'PUT',
-                    body: JSON.stringify(payload),
-                });
-                setAttendanceModalOpen(false);
-                await loadCalendar();
-            } catch (e) {
-                setError('Nao foi possivel registrar a presenca.');
+            if (reportModalOpen && reportMeta) {
+                await fetchReport(reportMeta.date, reportMeta.shift);
             }
+        } catch (error) {
+            setError('Nao foi possivel registrar a presenca.');
         } finally {
             setSubmitting(false);
         }
@@ -256,13 +293,15 @@ export const Sundays: React.FC = () => {
                 <div className="h-1 w-20 bg-gradient-to-r from-primary-500 via-emerald-500 to-violet-500 rounded-full"></div>
             </div>
 
-            {loading ? (
-                <div className="flex justify-center p-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
-                </div>
-            ) : error ? (
+            {!!error && (
                 <div className="text-center text-sm text-red-500 bg-red-50 dark:bg-red-900/20 p-4 rounded-2xl">
                     {error}
+                </div>
+            )}
+
+            {loading && !calendar ? (
+                <div className="flex justify-center p-12">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
                 </div>
             ) : (
                 <div className="space-y-4">

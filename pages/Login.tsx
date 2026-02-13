@@ -81,7 +81,7 @@ export const Login: React.FC = () => {
                             transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 }}
                             className="w-16 h-16 bg-gradient-to-br from-primary-500 to-indigo-600 rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-primary-500/40 mb-4"
                         >
-                            <span className="text-white text-2xl font-bold">C</span>
+                            <span className="text-white text-2xl font-bold">🤍</span>
                         </motion.div>
                         <h1 className="text-2xl font-bold text-slate-800 dark:text-white mb-2 tracking-tight">{welcomeTitle}</h1>
                         <p className="text-slate-500 dark:text-slate-400 text-sm">Controle do Culto Infantil</p>

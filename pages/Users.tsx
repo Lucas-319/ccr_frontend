@@ -73,6 +73,11 @@ export const Users: React.FC = () => {
         return a.name.localeCompare(b.name, 'pt-BR');
     });
 
+    const isCurrentUser = (candidate: User) => {
+        if (!user) return false;
+        return String(candidate.id) === String(user.id);
+    };
+
     const openActionModal = (selected: User) => {
         if (user?.role !== 'ADMIN') return;
         setActionUser(selected);
@@ -92,6 +97,7 @@ export const Users: React.FC = () => {
     };
 
     const openStatusModal = (nextStatus: 'deactivate' | 'reactivate') => {
+        if (nextStatus === 'deactivate' && actionUser && isCurrentUser(actionUser)) return;
         setStatusAction(nextStatus);
         setActionModalOpen(false);
         setDeleteModalOpen(true);
@@ -123,6 +129,7 @@ export const Users: React.FC = () => {
 
     const handleStatusUpdate = async () => {
         if (!actionUser) return;
+        if (statusAction === 'deactivate' && isCurrentUser(actionUser)) return;
         setSubmitting(true);
         try {
             await api.request(`/users/${actionUser.id}/status`, {
@@ -179,12 +186,19 @@ export const Users: React.FC = () => {
                             >
                                 <div className="flex items-start justify-between gap-2 mb-2">
                                     <div className="font-semibold text-slate-800 dark:text-slate-100">{item.name}</div>
-                                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.role === 'ADMIN'
-                                        ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                        }`}>
-                                        {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
-                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.role === 'ADMIN'
+                                            ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
+                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                            }`}>
+                                            {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
+                                        </span>
+                                        {isCurrentUser(item) && (
+                                            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-800 dark:text-primary-300">
+                                                Voce
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="text-sm text-slate-500 dark:text-slate-400 font-mono">@{item.login}</div>
                             </motion.div>
@@ -215,12 +229,19 @@ export const Users: React.FC = () => {
                                     >
                                         <div className="flex items-start justify-between gap-2 mb-2">
                                             <div className="font-semibold text-slate-800 dark:text-slate-100">{item.name}</div>
-                                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.role === 'ADMIN'
-                                                ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
-                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                                }`}>
-                                                {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
-                                            </span>
+                                            <div className="flex items-center gap-2">
+                                                <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${item.role === 'ADMIN'
+                                                    ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
+                                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                                    }`}>
+                                                    {item.role === 'ADMIN' ? '👑 Admin' : 'Voluntario'}
+                                                </span>
+                                                {isCurrentUser(item) && (
+                                                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-800 dark:text-primary-300">
+                                                        Voce
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                         <div className="text-sm text-slate-500 dark:text-slate-400 font-mono">@{item.login}</div>
                                     </motion.div>
@@ -244,7 +265,15 @@ export const Users: React.FC = () => {
                         Atualizar registro
                     </Button>
                     {actionUser?.active ? (
-                        <Button variant="danger" className="w-full" onClick={() => openStatusModal('deactivate')}>
+                        <Button
+                            variant="danger"
+                            className="w-full"
+                            disabled={!!actionUser && isCurrentUser(actionUser)}
+                            onClick={() => {
+                                if (actionUser && isCurrentUser(actionUser)) return;
+                                openStatusModal('deactivate');
+                            }}
+                        >
                             <Trash2 size={16} />
                             Inativar voluntario
                         </Button>
@@ -252,6 +281,11 @@ export const Users: React.FC = () => {
                         <Button variant="success" className="w-full" onClick={() => openStatusModal('reactivate')}>
                             Reativar voluntario
                         </Button>
+                    )}
+                    {actionUser?.active && actionUser && isCurrentUser(actionUser) && (
+                        <div className="text-xs text-slate-500 dark:text-slate-400 text-center pt-1">
+                            Voce nao pode inativar sua propria conta.
+                        </div>
                     )}
                 </div>
             </Modal>

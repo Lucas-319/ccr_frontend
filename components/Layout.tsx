@@ -31,7 +31,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     <>
       <div className="flex items-center gap-3 px-4 py-6 mb-4">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-indigo-600 shadow-lg shadow-primary-500/30 flex items-center justify-center text-white font-bold text-lg">
-          C
+          🤍
         </div>
         <div className="flex flex-col">
           <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight">CCR</span>
