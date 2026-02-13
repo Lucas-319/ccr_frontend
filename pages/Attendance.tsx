@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, XCircle, Search } from 'lucide-react';
 import { api } from '../config/api';
 import { Child, ChildAttendance } from '../types';
 import { formatMonthYear } from '../utils';
@@ -13,10 +13,29 @@ export const Attendance: React.FC = () => {
     const [sundayDates, setSundayDates] = useState<string[]>([]);
     const [selectedDate, setSelectedDate] = useState('');
     const [selectedShift, setSelectedShift] = useState<'MORNING' | 'NIGHT'>('MORNING');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [updatingChildId, setUpdatingChildId] = useState<string | null>(null);
 
     const sortedChildren = useMemo(() => {
         return [...children].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     }, [children]);
+
+    const filteredChildren = useMemo(() => {
+        const term = searchTerm.trim().toLowerCase();
+        if (!term) return sortedChildren;
+        return sortedChildren.filter((child) =>
+            child.name.toLowerCase().includes(term) ||
+            child.responsibleName.toLowerCase().includes(term)
+        );
+    }, [searchTerm, sortedChildren]);
+
+    const getDisplayName = (fullName: string): string => {
+        const names = fullName.trim().split(/\s+/);
+        if (names.length === 1) {
+            return names[0];
+        }
+        return `${names[0]} ${names[names.length - 1]}`;
+    };
 
     const parsePtDate = (value: string) => {
         const [day, month, year] = value.split('/').map(Number);
@@ -77,25 +96,53 @@ export const Attendance: React.FC = () => {
     }, [selectedDate, selectedShift]);
 
     const updateAttendance = async (childId: string, present: boolean) => {
+        // Evitar múltiplas requisições simultâneas para o mesmo filho
+        if (updatingChildId === childId) return;
+
         const payload = {
             date: selectedDate,
             shift: selectedShift,
             present,
         };
 
-        try {
-            await api.request(`/children/${childId}/attendance`, {
-                method: 'POST',
-                body: JSON.stringify(payload),
-            });
-        } catch (e) {
-            await api.request(`/children/${childId}/attendance`, {
-                method: 'PUT',
-                body: JSON.stringify(payload),
-            });
-        }
+        setUpdatingChildId(childId);
 
-        setAttendanceMap((prev) => ({ ...prev, [childId]: present }));
+        try {
+            // Verifica se existe registro (comparando com attendanceMap)
+            const hasExistingRecord = childId in attendanceMap;
+
+            if (hasExistingRecord) {
+                // Usa PUT se já existe registro
+                await api.request(`/children/${childId}/attendance`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload),
+                });
+            } else {
+                // Usa POST se é novo registro
+                await api.request(`/children/${childId}/attendance`, {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
+            }
+
+            // Recarrega dados após sucesso
+            await loadAttendance(selectedDate, selectedShift);
+        } catch (e) {
+            // Se POST falhar com 409, tenta PUT (fallback)
+            if (!(childId in attendanceMap)) {
+                try {
+                    await api.request(`/children/${childId}/attendance`, {
+                        method: 'PUT',
+                        body: JSON.stringify(payload),
+                    });
+                    await loadAttendance(selectedDate, selectedShift);
+                } catch (putError) {
+                    console.error('Erro ao atualizar presença:', putError);
+                }
+            }
+        } finally {
+            setUpdatingChildId(null);
+        }
     };
 
     return (
@@ -133,15 +180,26 @@ export const Attendance: React.FC = () => {
                 </div>
             </div>
 
+            {/* Campo de Busca */}
+            <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+                <input
+                    type="text"
+                    placeholder="Buscar por nome ou responsável..."
+                    className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm focus:ring-2 focus:ring-primary-500/50 outline-none transition-all"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+
             {loading ? (
                 <div className="flex justify-center p-12">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {sortedChildren.map((child) => {
-                        const present = attendanceMap[child.id];
-                        return (
+                    {filteredChildren.map((child) => {
+                        const present = attendanceMap[child.id]; const isUpdating = updatingChildId === child.id; return (
                             <motion.div
                                 key={child.id}
                                 initial={{ opacity: 0, y: 10 }}
@@ -153,15 +211,26 @@ export const Attendance: React.FC = () => {
                             >
                                 <div className="flex items-start justify-between gap-2 mb-3">
                                     <div>
-                                        <div className="font-semibold text-slate-800 dark:text-slate-100">{child.name}</div>
+                                        {/* Nome - Desktop mostra completo, Mobile/Tablet mostra primeiro+último */}
+                                        <div className="hidden lg:block font-semibold text-slate-800 dark:text-slate-100">{child.name}</div>
+                                        <div className="lg:hidden font-semibold text-slate-800 dark:text-slate-100">{getDisplayName(child.name)}</div>
                                         <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Responsavel: {child.responsibleName}</div>
                                     </div>
                                     {present !== undefined && (
-                                        <div className={`text-xs font-bold px-2 py-1 rounded-full ${present ? 'bg-emerald-200 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200' :
-                                            'bg-red-200 dark:bg-red-900/50 text-red-800 dark:text-red-200'
-                                            }`}>
-                                            {present ? '✓ Presente' : '✗ Faltou'}
-                                        </div>
+                                        <>
+                                            {/* Tablet/iPad - Apenas ícone */}
+                                            <div className="hidden md:block lg:hidden text-lg font-bold flex-shrink-0">
+                                                <span className={present ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                                                    {present ? '✓' : '✗'}
+                                                </span>
+                                            </div>
+                                            {/* Mobile e Desktop - Com texto */}
+                                            <div className={`block md:hidden lg:block text-xs font-bold px-2 py-1 rounded-full flex-shrink-0 ${present ? 'bg-emerald-200 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200' :
+                                                'bg-red-200 dark:bg-red-900/50 text-red-800 dark:text-red-200'
+                                                }`}>
+                                                {present ? '✓ Presente' : '✗ Faltou'}
+                                            </div>
+                                        </>
                                     )}
                                 </div>
 
@@ -170,6 +239,8 @@ export const Attendance: React.FC = () => {
                                         variant={present ? 'primary' : 'secondary'}
                                         className="flex-1"
                                         onClick={() => updateAttendance(child.id, true)}
+                                        isLoading={isUpdating}
+                                        disabled={isUpdating}
                                     >
                                         <CheckCircle size={16} />
                                         Presente
@@ -178,6 +249,8 @@ export const Attendance: React.FC = () => {
                                         variant={!present && present !== undefined ? 'danger' : 'secondary'}
                                         className="flex-1"
                                         onClick={() => updateAttendance(child.id, false)}
+                                        isLoading={isUpdating}
+                                        disabled={isUpdating}
                                     >
                                         <XCircle size={16} />
                                         Faltou
