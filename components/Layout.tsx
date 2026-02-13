@@ -41,7 +41,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       <nav className="flex-1 space-y-1 px-2">
         {navItems.map((item) => {
-          if (item.adminOnly && user?.role !== 'ADMIN') return null;
           const isActive = pathname.startsWith(item.path);
           return (
             <Link key={item.path} to={item.path}>
