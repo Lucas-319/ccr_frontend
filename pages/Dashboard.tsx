@@ -37,6 +37,12 @@ export const Dashboard: React.FC = () => {
   const [nextSundays, setNextSundays] = useState<SundayCalendarItem[]>([]);
   const [shiftLabel, setShiftLabel] = useState('Turno da Manha');
 
+  const formatVolunteerName = (fullName: string) => {
+    const firstName = getFirstName(fullName);
+    if (firstName.length <= 20) return firstName;
+    return `${firstName.slice(0, 17).trimEnd()}...`;
+  };
+
   useEffect(() => {
     const loadStats = async () => {
       const today = new Date();
@@ -182,17 +188,25 @@ export const Dashboard: React.FC = () => {
                 className="flex items-center justify-between p-3 md:p-4 rounded-2xl bg-gradient-to-r from-primary-50 to-transparent dark:from-primary-900/20 dark:to-transparent border border-primary-200/50 dark:border-primary-800/30 hover:border-primary-300 dark:hover:border-primary-700/50 transition-colors"
               >
                 <div className="font-semibold text-slate-800 dark:text-slate-200 text-base md:text-lg">{sunday.date}</div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-1">
                   {sunday.reports.map((report) => (
-                    <span
-                      key={`${report.date}-${report.shift}`}
-                      className={`text-xs md:text-sm font-semibold px-2.5 py-1 rounded-full ${report.shift === 'MORNING'
+                    <div key={`${report.date}-${report.shift}`} className="flex items-center gap-2">
+                      <span
+                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${report.shift === 'MORNING'
                           ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300'
                           : 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300'
-                        }`}
-                    >
-                      {report.shift === 'MORNING' ? 'Manha' : 'Noite'}: {report.availableUsers.length}
-                    </span>
+                          }`}
+                      >
+                        {report.shift === 'MORNING' ? 'Manhã' : 'Noite'}
+                      </span>
+                      {report.availableUsers.length > 0 ? (
+                        <span className="text-sm text-slate-600 dark:text-slate-400 font-medium">
+                          {report.availableUsers.map(u => formatVolunteerName(u.name)).join(', ')}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400 dark:text-slate-500 italic">Sem voluntários</span>
+                      )}
+                    </div>
                   ))}
                 </div>
               </motion.div>

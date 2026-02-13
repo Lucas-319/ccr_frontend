@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Plus, User, Phone, AlertTriangle } from 'lucide-react';
+import { Search, Plus, User, Phone, AlertTriangle, Pencil } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
@@ -23,6 +23,9 @@ export const Children: React.FC = () => {
     const [selectedDate, setSelectedDate] = useState('');
     const [selectedShift, setSelectedShift] = useState<'MORNING' | 'NIGHT'>('MORNING');
     const [present, setPresent] = useState(true);
+    const [editModalOpen, setEditModalOpen] = useState(false);
+    const [editingChild, setEditingChild] = useState<Child | null>(null);
+    const [editFormData, setEditFormData] = useState({ name: '', responsibleName: '', responsibleContact: '', allergies: '' });
 
     useEffect(() => {
         fetchChildren();
@@ -109,6 +112,38 @@ export const Children: React.FC = () => {
         }
     };
 
+    const openEditModal = (child: Child) => {
+        setEditingChild(child);
+        setEditFormData({
+            name: child.name,
+            responsibleName: child.responsibleName,
+            responsibleContact: child.responsibleContact,
+            allergies: child.allergies || '',
+        });
+        setEditModalOpen(true);
+    };
+
+    const handleEditSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingChild) return;
+        setSubmitting(true);
+        try {
+            const submitData = {
+                ...editFormData,
+                allergies: editFormData.allergies.trim() === '' ? 'N/A' : editFormData.allergies
+            };
+            await api.request(`/children/${editingChild.id}`, { method: 'PUT', body: JSON.stringify(submitData) });
+            playSound('success');
+            setEditModalOpen(false);
+            setEditingChild(null);
+            fetchChildren();
+        } catch (e) {
+            playSound('error');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const handleAttendanceSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!attendanceChild || !selectedDate) return;
@@ -185,20 +220,31 @@ export const Children: React.FC = () => {
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.9 }}
                                 whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                                className="glass-panel p-5 rounded-2xl border border-white/50 dark:border-slate-700 hover:shadow-lg transition-all group"
+                                onClick={(e) => {
+                                    const target = e.target as HTMLElement;
+                                    if (!target.closest('button')) {
+                                        openEditModal(child);
+                                    }
+                                }}
+                                className="glass-panel p-5 rounded-2xl border border-white/50 dark:border-slate-700 hover:shadow-lg transition-all group cursor-pointer"
                             >
                                 <div className="flex justify-between items-start mb-3">
                                     <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-300 font-bold">
                                         {child.name.charAt(0)}
                                     </div>
-                                    {child.allergies && (
+                                    {child.allergies && child.allergies.trim() !== '' && child.allergies.toLowerCase() !== 'n/a' && (
                                         <div className="text-amber-500 bg-amber-50 dark:bg-amber-900/20 px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1">
                                             <AlertTriangle size={12} />
-                                            <span>Alergia</span>
+                                            <span>Alergia/Observação</span>
                                         </div>
                                     )}
                                 </div>
-                                <h3 className="font-bold text-slate-800 dark:text-slate-100 text-lg leading-tight mb-2">{child.name}</h3>
+                                <div className="flex items-center gap-2 mb-2">
+                                    <h3 className="font-bold text-slate-800 dark:text-slate-100 text-lg leading-tight">
+                                        {child.name}
+                                    </h3>
+                                    <Pencil size={16} className="text-slate-400 dark:text-slate-500" />
+                                </div>
                                 <div className="space-y-1 mt-3">
                                     <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                                         <User size={14} />
@@ -211,12 +257,12 @@ export const Children: React.FC = () => {
                                     {child.allergies && child.allergies.trim() !== '' && child.allergies.toLowerCase() !== 'n/a' && (
                                         <div className="flex items-start gap-2 text-sm mt-2 pt-2 border-t border-slate-200 dark:border-slate-600">
                                             <AlertTriangle size={14} className="text-amber-500 mt-0.5 flex-shrink-0" />
-                                            <span className="text-amber-700 dark:text-amber-300 font-medium">Alergias: {child.allergies}</span>
+                                            <span className="text-amber-700 dark:text-amber-300 font-medium">{child.allergies}</span>
                                         </div>
                                     )}
                                 </div>
 
-                                <div className="mt-4">
+                                <div className="mt-4" onClick={(e) => e.stopPropagation()}>
                                     <Button variant="secondary" className="w-full" onClick={() => openAttendanceModal(child)}>
                                         Dar Presenca
                                     </Button>
@@ -283,7 +329,7 @@ export const Children: React.FC = () => {
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Domingo</label>
                             <select
-                                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 px-3 py-3 text-sm"
+                                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 value={selectedDate}
                                 onChange={(e) => setSelectedDate(e.target.value)}
                                 required
@@ -296,7 +342,7 @@ export const Children: React.FC = () => {
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Turno</label>
                             <select
-                                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 px-3 py-3 text-sm"
+                                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 value={selectedShift}
                                 onChange={(e) => setSelectedShift(e.target.value as 'MORNING' | 'NIGHT')}
                             >
@@ -319,6 +365,51 @@ export const Children: React.FC = () => {
                     <div className="pt-4 flex justify-end gap-3">
                         <Button type="button" variant="ghost" onClick={() => setAttendanceModalOpen(false)}>Cancelar</Button>
                         <Button type="submit" isLoading={attendanceSubmitting}>Salvar Presenca</Button>
+                    </div>
+                </form>
+            </Modal>
+
+            <Modal
+                open={editModalOpen && !!editingChild}
+                onClose={() => setEditModalOpen(false)}
+                title="Editar Criança"
+                subtitle={editingChild?.name}
+                size="md"
+            >
+                <form onSubmit={handleEditSubmit} className="space-y-4">
+                    <Input
+                        label="Nome da Criança"
+                        placeholder="Ex: Miguel Silva"
+                        required
+                        value={editFormData.name}
+                        onChange={e => setEditFormData({ ...editFormData, name: e.target.value })}
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Input
+                            label="Responsável"
+                            placeholder="Nome"
+                            required
+                            value={editFormData.responsibleName}
+                            onChange={e => setEditFormData({ ...editFormData, responsibleName: e.target.value })}
+                        />
+                        <Input
+                            label="Telefone"
+                            placeholder="(00) 00000-0000"
+                            required
+                            value={editFormData.responsibleContact}
+                            onChange={e => setEditFormData({ ...editFormData, responsibleContact: e.target.value })}
+                        />
+                    </div>
+                    <Input
+                        label="Alergias / Observações"
+                        placeholder="Nenhuma..."
+                        value={editFormData.allergies}
+                        onChange={e => setEditFormData({ ...editFormData, allergies: e.target.value })}
+                    />
+
+                    <div className="pt-4 flex justify-end gap-3">
+                        <Button type="button" variant="ghost" onClick={() => setEditModalOpen(false)}>Cancelar</Button>
+                        <Button type="submit" isLoading={submitting}>Salvar Alterações</Button>
                     </div>
                 </form>
             </Modal>

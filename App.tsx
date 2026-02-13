@@ -10,6 +10,7 @@ import { Sundays } from './pages/Sundays';
 import { Users } from './pages/Users';
 import { Terms } from './pages/Terms';
 import { Layout } from './components/Layout';
+import { GlobalErrorModal } from './components/GlobalErrorModal';
 import { CookieBanner } from './components/CookieBanner';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -85,6 +86,7 @@ const App: React.FC = () => {
                 <HashRouter>
                     <AppRoutes />
                     <CookieBanner />
+                    <GlobalErrorModal />
                 </HashRouter>
             </AuthProvider>
         </ThemeProvider>

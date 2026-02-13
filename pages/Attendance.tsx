@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { api } from '../config/api';
@@ -13,6 +13,10 @@ export const Attendance: React.FC = () => {
     const [sundayDates, setSundayDates] = useState<string[]>([]);
     const [selectedDate, setSelectedDate] = useState('');
     const [selectedShift, setSelectedShift] = useState<'MORNING' | 'NIGHT'>('MORNING');
+
+    const sortedChildren = useMemo(() => {
+        return [...children].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    }, [children]);
 
     const parsePtDate = (value: string) => {
         const [day, month, year] = value.split('/').map(Number);
@@ -135,7 +139,7 @@ export const Attendance: React.FC = () => {
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {children.map((child) => {
+                    {sortedChildren.map((child) => {
                         const present = attendanceMap[child.id];
                         return (
                             <motion.div

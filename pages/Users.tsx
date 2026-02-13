@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Plus } from 'lucide-react';
 import { api } from '../config/api';
 import { User } from '../types';
 import { Button } from '../components/ui/Button';
@@ -19,6 +19,7 @@ export const Users: React.FC = () => {
     const [actionModalOpen, setActionModalOpen] = useState(false);
     const [editModalOpen, setEditModalOpen] = useState(false);
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [createModalOpen, setCreateModalOpen] = useState(false);
     const [editForm, setEditForm] = useState({ name: '', login: '', password: '', role: 'USER' as 'ADMIN' | 'USER' });
 
     const loadUsers = async () => {
@@ -46,6 +47,7 @@ export const Users: React.FC = () => {
                 body: JSON.stringify(formData),
             });
             setFormData({ name: '', login: '', password: '', role: 'USER' });
+            setCreateModalOpen(false);
             await loadUsers();
         } catch (e) {
             setError('Nao foi possivel criar o voluntario.');
@@ -122,55 +124,18 @@ export const Users: React.FC = () => {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Voluntarios</h1>
-                <p className="text-slate-500 dark:text-slate-400 text-base">Cadastro e gestao de voluntarios</p>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Voluntarios</h1>
+                    <p className="text-slate-500 dark:text-slate-400 text-base">Cadastro e gestao de voluntarios</p>
+                </div>
+                {user?.role === 'ADMIN' && (
+                    <Button onClick={() => setCreateModalOpen(true)} className="bg-primary-600 hover:bg-primary-500 text-white shadow-lg shadow-primary-500/30">
+                        <Plus size={18} />
+                        Novo Voluntário
+                    </Button>
+                )}
             </div>
-
-            {user?.role === 'ADMIN' && (
-                <form onSubmit={handleSubmit} className="glass-panel p-6 rounded-3xl border border-white/50 dark:border-slate-700 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Input
-                            label="Nome"
-                            placeholder="Nome completo"
-                            required
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        />
-                        <Input
-                            label="Login"
-                            placeholder="voluntario"
-                            required
-                            value={formData.login}
-                            onChange={(e) => setFormData({ ...formData, login: e.target.value })}
-                        />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Input
-                            label="Senha"
-                            type="password"
-                            placeholder="senha"
-                            required
-                            value={formData.password}
-                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        />
-                        <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Perfil</label>
-                            <select
-                                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 px-3 py-3 text-sm"
-                                value={formData.role}
-                                onChange={(e) => setFormData({ ...formData, role: e.target.value as 'ADMIN' | 'USER' })}
-                            >
-                                <option value="USER">Voluntario</option>
-                                <option value="ADMIN">Administrador</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div className="flex justify-end">
-                        <Button type="submit" isLoading={submitting}>Cadastrar voluntario</Button>
-                    </div>
-                </form>
-            )}
 
             {loading ? (
                 <div className="flex justify-center p-12">
@@ -262,7 +227,7 @@ export const Users: React.FC = () => {
                         <div className="flex flex-col gap-1.5">
                             <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Perfil</label>
                             <select
-                                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 px-3 py-3 text-sm"
+                                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 value={editForm.role}
                                 onChange={(e) => setEditForm({ ...editForm, role: e.target.value as 'ADMIN' | 'USER' })}
                             >
@@ -289,6 +254,58 @@ export const Users: React.FC = () => {
                     <Button variant="ghost" onClick={() => setDeleteModalOpen(false)}>Cancelar</Button>
                     <Button variant="danger" isLoading={submitting} onClick={handleDelete}>Remover</Button>
                 </div>
+            </Modal>
+
+            <Modal
+                open={createModalOpen}
+                onClose={() => setCreateModalOpen(false)}
+                title="Novo Voluntário"
+                subtitle="Cadastrar novo voluntário no sistema"
+                size="md"
+            >
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Input
+                            label="Nome"
+                            placeholder="Nome completo"
+                            required
+                            value={formData.name}
+                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                        <Input
+                            label="Login"
+                            placeholder="voluntario"
+                            required
+                            value={formData.login}
+                            onChange={(e) => setFormData({ ...formData, login: e.target.value })}
+                        />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Input
+                            label="Senha"
+                            type="password"
+                            placeholder="senha"
+                            required
+                            value={formData.password}
+                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                        />
+                        <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Perfil</label>
+                            <select
+                                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                value={formData.role}
+                                onChange={(e) => setFormData({ ...formData, role: e.target.value as 'ADMIN' | 'USER' })}
+                            >
+                                <option value="USER">Voluntario</option>
+                                <option value="ADMIN">Administrador</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div className="pt-4 flex justify-end gap-3">
+                        <Button type="button" variant="ghost" onClick={() => setCreateModalOpen(false)}>Cancelar</Button>
+                        <Button type="submit" isLoading={submitting}>Cadastrar voluntario</Button>
+                    </div>
+                </form>
             </Modal>
         </div>
     );

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CalendarPlus, CheckCircle, X, UserPlus } from 'lucide-react';
+import { CalendarPlus, CheckCircle, X, UserPlus, Search } from 'lucide-react';
 import { api } from '../config/api';
 import { SundayCalendarResponse, SundayReport, Child } from '../types';
-import { formatMonthYear } from '../utils';
+import { formatMonthYear, isPastDate, isFutureMonth } from '../utils';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../context/AuthContext';
@@ -29,10 +29,26 @@ export const Sundays: React.FC = () => {
     const [reportMeta, setReportMeta] = useState<{ date: string; shift: 'MORNING' | 'NIGHT' } | null>(null);
     const [removeModalOpen, setRemoveModalOpen] = useState(false);
     const [removeTarget, setRemoveTarget] = useState<{ date: string; shift: 'MORNING' | 'NIGHT'; userId: string; userName: string } | null>(null);
+    const [removeAttendanceModalOpen, setRemoveAttendanceModalOpen] = useState(false);
+    const [removeAttendanceTarget, setRemoveAttendanceTarget] = useState<{ childId: string; childName: string; date: string; shift: 'MORNING' | 'NIGHT' } | null>(null);
+    const [monthlyReportModalOpen, setMonthlyReportModalOpen] = useState(false);
+    const [monthlyReportData, setMonthlyReportData] = useState<SundayCalendarResponse | null>(null);
+    const [monthlyReportLoading, setMonthlyReportLoading] = useState(false);
+    const [childSearchTerm, setChildSearchTerm] = useState('');
 
     const monthLabel = useMemo(() => {
         return monthDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
     }, [monthDate]);
+
+    const sortedChildren = useMemo(() => {
+        return [...children].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    }, [children]);
+
+    const filteredChildren = useMemo(() => {
+        const term = childSearchTerm.trim().toLowerCase();
+        if (!term) return sortedChildren;
+        return sortedChildren.filter((child) => child.name.toLowerCase().includes(term));
+    }, [childSearchTerm, sortedChildren]);
 
     const formatNamesLimited = (names: string[], maxChars: number) => {
         const joined = names.join(', ');
@@ -84,6 +100,14 @@ export const Sundays: React.FC = () => {
         loadChildren();
     }, []);
 
+    useEffect(() => {
+        if (!attendanceModalOpen) return;
+        const nextId = filteredChildren[0]?.id || '';
+        if (nextId !== selectedChildId) {
+            setSelectedChildId(nextId);
+        }
+    }, [attendanceModalOpen, filteredChildren, selectedChildId]);
+
     const handleAvailability = async (date: string, shift: 'MORNING' | 'NIGHT', isAvailable: boolean) => {
         try {
             if (isAvailable) {
@@ -127,10 +151,40 @@ export const Sundays: React.FC = () => {
         }
     };
 
+    const openRemoveAttendanceModal = (childId: string, childName: string, date: string, shift: 'MORNING' | 'NIGHT') => {
+        setRemoveAttendanceTarget({ childId, childName, date, shift });
+        setRemoveAttendanceModalOpen(true);
+    };
+
+    const confirmRemoveAttendance = async () => {
+        if (!removeAttendanceTarget) return;
+        try {
+            const payload = {
+                date: removeAttendanceTarget.date,
+                shift: removeAttendanceTarget.shift,
+                present: false,
+            };
+            await api.request(`/children/${removeAttendanceTarget.childId}/attendance`, {
+                method: 'PUT',
+                body: JSON.stringify(payload),
+            });
+            await loadCalendar();
+            if (reportMeta && reportMeta.date === removeAttendanceTarget.date && reportMeta.shift === removeAttendanceTarget.shift) {
+                await fetchReport(removeAttendanceTarget.date, removeAttendanceTarget.shift);
+            }
+        } catch (e) {
+            setError('Nao foi possivel remover a presenca.');
+        } finally {
+            setRemoveAttendanceModalOpen(false);
+            setRemoveAttendanceTarget(null);
+        }
+    };
+
     const openAttendanceModal = (date: string, shift: 'MORNING' | 'NIGHT') => {
         setSelectedDate(date);
         setSelectedShift(shift);
-        setSelectedChildId(children[0]?.id || '');
+        setChildSearchTerm('');
+        setSelectedChildId(sortedChildren[0]?.id || '');
         setPresent(true);
         setAttendanceModalOpen(true);
     };
@@ -173,11 +227,27 @@ export const Sundays: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2">
                     <Button variant="secondary" onClick={() => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1))}>
-                        Mes anterior
+                        Mês anterior
                     </Button>
                     <Button variant="secondary" onClick={() => setMonthDate(new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1))}>
-                        Proximo mes
+                        Próximo mês
                     </Button>
+                    {user?.role === 'ADMIN' && (
+                        <Button variant="primary" onClick={async () => {
+                            setMonthlyReportModalOpen(true);
+                            setMonthlyReportLoading(true);
+                            try {
+                                const data = await api.request<SundayCalendarResponse>(`/sundays/calendar?month=${formatMonthYear(monthDate)}`);
+                                setMonthlyReportData(data);
+                            } catch (e) {
+                                setMonthlyReportData(null);
+                            } finally {
+                                setMonthlyReportLoading(false);
+                            }
+                        }}>
+                            Relatório Mensal
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -206,10 +276,17 @@ export const Sundays: React.FC = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 {sunday.reports.map((report) => {
                                     const isAvailable = report.availableUsers.some((u) => u.name === user?.name);
+                                    const isPast = isPastDate(report.date);
+                                    const isFuture = isFutureMonth(monthDate);
+                                    const isFull = report.remainingSlots === 0 && !isAvailable;
+                                    const shouldDisableAvailability = isPast || (isFull && !isAvailable);
+                                    const shouldDisableAttendance = isPast || isFuture;
                                     const attendingChildren = children.filter((child) =>
-                                        report.attendances.some((att) => att.child.id === child.id)
+                                        report.attendances.some((att) => att.child.id === child.id && att.present)
                                     ) || [];
-                                    const attendingNames = attendingChildren.map((child) => child.name);
+                                    const attendingNames = attendingChildren
+                                        .map((child) => child.name)
+                                        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
                                     return (
                                         <div
@@ -223,7 +300,10 @@ export const Sundays: React.FC = () => {
                                                 <div className="font-bold text-lg text-slate-700 dark:text-slate-200">
                                                     {report.shift === 'MORNING' ? '🌅 Manha' : '🌙 Noite'}
                                                 </div>
-                                                <div className="text-xs font-semibold px-2 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded-full">
+                                                <div className={`text-xs font-semibold px-2 py-1 rounded-full ${report.remainingSlots === 0
+                                                    ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300'
+                                                    : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
+                                                    }`}>
                                                     {report.availableUsers.length} disponiveis
                                                 </div>
                                             </div>
@@ -235,21 +315,18 @@ export const Sundays: React.FC = () => {
                                                         {report.availableUsers.map((userItem) => (
                                                             <span
                                                                 key={userItem.id}
-                                                                className="text-xs px-2 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full inline-flex items-center gap-1"
+                                                                onClick={(event) => {
+                                                                    if (user?.role === 'ADMIN') {
+                                                                        event.stopPropagation();
+                                                                        openRemoveModal(report.date, report.shift, userItem.id, userItem.name);
+                                                                    }
+                                                                }}
+                                                                className={`text-sm px-2.5 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full inline-flex items-center gap-1 ${user?.role === 'ADMIN' ? 'cursor-pointer hover:bg-violet-200 dark:hover:bg-violet-900/50' : ''
+                                                                    }`}
                                                             >
                                                                 {userItem.name}
                                                                 {user?.role === 'ADMIN' && (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={(event) => {
-                                                                            event.stopPropagation();
-                                                                            openRemoveModal(report.date, report.shift, userItem.id, userItem.name);
-                                                                        }}
-                                                                        className="ml-1 text-violet-600 dark:text-violet-300 hover:text-violet-800 dark:hover:text-violet-200"
-                                                                        aria-label={`Remover disponibilidade de ${userItem.name}`}
-                                                                    >
-                                                                        <X size={12} />
-                                                                    </button>
+                                                                    <X size={14} className="ml-0.5" />
                                                                 )}
                                                             </span>
                                                         ))}
@@ -257,30 +334,32 @@ export const Sundays: React.FC = () => {
                                                 </div>
                                             )}
 
-                                            {attendingChildren.length > 0 && (
+                                            {attendingNames.length > 0 && (
                                                 <div className="mb-3 p-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                                                    <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">Criancas presentes:</p>
-                                                    <div className="text-sm text-emerald-700 dark:text-emerald-300">
-                                                        ✓ {formatNamesLimited(attendingNames, 80)}
-                                                    </div>
+                                                    <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-1">Crianças presentes:</p>
+                                                    <p className="text-sm text-slate-700 dark:text-slate-300">
+                                                        {formatNamesLimited(attendingNames, 60)}
+                                                    </p>
                                                 </div>
                                             )}
 
                                             <div className="mt-3 flex flex-col gap-2">
                                                 <Button
-                                                    variant={isAvailable ? 'secondary' : 'primary'}
+                                                    variant={isAvailable ? 'danger' : 'primary'}
                                                     className="w-full"
+                                                    disabled={shouldDisableAvailability}
                                                     onClick={(event) => {
                                                         event.stopPropagation();
                                                         handleAvailability(report.date, report.shift, isAvailable);
                                                     }}
                                                 >
                                                     <CalendarPlus size={16} />
-                                                    {isAvailable ? 'Cancelar disponibilidade' : 'Marcar disponibilidade'}
+                                                    {isAvailable ? 'Cancelar disponibilidade' : isFull ? 'Vagas esgotadas' : 'Marcar disponibilidade'}
                                                 </Button>
                                                 <Button
-                                                    variant="secondary"
+                                                    variant="success"
                                                     className="w-full"
+                                                    disabled={shouldDisableAttendance}
                                                     onClick={(event) => {
                                                         event.stopPropagation();
                                                         openAttendanceModal(report.date, report.shift);
@@ -301,23 +380,43 @@ export const Sundays: React.FC = () => {
 
             <Modal
                 open={attendanceModalOpen}
-                onClose={() => setAttendanceModalOpen(false)}
+                onClose={() => {
+                    setAttendanceModalOpen(false);
+                    setChildSearchTerm('');
+                }}
                 title="Registrar presenca"
                 subtitle={`${selectedDate} - ${selectedShift === 'MORNING' ? 'Manha' : 'Noite'}`}
                 size="md"
             >
                 <form onSubmit={handleAttendanceSubmit} className="space-y-4">
                     <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Buscar crianca</label>
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                            <input
+                                type="text"
+                                placeholder="Digite o nome da crianca..."
+                                className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                                value={childSearchTerm}
+                                onChange={(e) => setChildSearchTerm(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-medium text-slate-500 dark:text-slate-400 ml-1">Crianca</label>
                         <select
-                            className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 px-3 py-3 text-sm"
+                            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                             value={selectedChildId}
                             onChange={(e) => setSelectedChildId(e.target.value)}
                             required
                         >
-                            {children.map((child) => (
-                                <option key={child.id} value={child.id}>{child.name}</option>
-                            ))}
+                            {filteredChildren.length === 0 ? (
+                                <option value="" disabled>Nenhuma crianca encontrada</option>
+                            ) : (
+                                filteredChildren.map((child) => (
+                                    <option key={child.id} value={child.id}>{child.name}</option>
+                                ))
+                            )}
                         </select>
                     </div>
 
@@ -371,18 +470,17 @@ export const Sundays: React.FC = () => {
                                     {reportData[0].availableUsers.map((userItem) => (
                                         <span
                                             key={userItem.id}
-                                            className="text-xs px-2.5 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full inline-flex items-center gap-1"
+                                            onClick={() => {
+                                                if (user?.role === 'ADMIN' && reportMeta) {
+                                                    openRemoveModal(reportMeta.date, reportMeta.shift, userItem.id, userItem.name);
+                                                }
+                                            }}
+                                            className={`text-sm px-2.5 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full inline-flex items-center gap-1 ${user?.role === 'ADMIN' ? 'cursor-pointer hover:bg-violet-200 dark:hover:bg-violet-900/50' : ''
+                                                }`}
                                         >
                                             {userItem.name}
-                                            {user?.role === 'ADMIN' && reportMeta && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openRemoveModal(reportMeta.date, reportMeta.shift, userItem.id, userItem.name)}
-                                                    className="ml-1 text-violet-600 dark:text-violet-300 hover:text-violet-800 dark:hover:text-violet-200"
-                                                    aria-label={`Remover disponibilidade de ${userItem.name}`}
-                                                >
-                                                    <X size={12} />
-                                                </button>
+                                            {user?.role === 'ADMIN' && (
+                                                <X size={14} className="ml-0.5" />
                                             )}
                                         </span>
                                     ))}
@@ -392,23 +490,27 @@ export const Sundays: React.FC = () => {
 
                         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
                             <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Presencas registradas</h3>
-                            {reportData[0].attendances.length === 0 ? (
+                            {reportData[0].attendances.filter(att => att.present).length === 0 ? (
                                 <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma presenca registrada.</p>
                             ) : (
                                 <div className="space-y-2">
-                                    {reportData[0].attendances.map((attendance) => (
-                                        <div key={`${attendance.child.id}-${attendance.date}-${attendance.shift}`} className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                                            <div className="text-sm text-slate-700 dark:text-slate-200">
-                                                {attendance.child.name}
+                                    {reportData[0].attendances
+                                        .filter(attendance => attendance.present)
+                                        .sort((a, b) => a.child.name.localeCompare(b.child.name, 'pt-BR'))
+                                        .map((attendance) => (
+                                            <div
+                                                key={`${attendance.child.id}-${attendance.date}-${attendance.shift}`}
+                                                onClick={() => openRemoveAttendanceModal(attendance.child.id, attendance.child.name, attendance.date, attendance.shift)}
+                                                className="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                                            >
+                                                <div className="text-sm text-slate-700 dark:text-slate-200">
+                                                    {attendance.child.name}
+                                                </div>
+                                                <div className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold px-2 py-1 rounded-full">
+                                                    Presente
+                                                </div>
                                             </div>
-                                            <div className={`text-xs font-semibold px-2 py-1 rounded-full ${attendance.present
-                                                ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
-                                                : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
-                                                }`}>
-                                                {attendance.present ? 'Presente' : 'Faltou'}
-                                            </div>
-                                        </div>
-                                    ))}
+                                        ))}
                                 </div>
                             )}
                         </div>
@@ -427,6 +529,73 @@ export const Sundays: React.FC = () => {
                     <Button variant="ghost" onClick={() => setRemoveModalOpen(false)}>Cancelar</Button>
                     <Button variant="danger" onClick={confirmRemoveAvailability}>Remover</Button>
                 </div>
+            </Modal>
+
+            <Modal
+                open={removeAttendanceModalOpen && !!removeAttendanceTarget}
+                onClose={() => setRemoveAttendanceModalOpen(false)}
+                title="Remover presença?"
+                subtitle={removeAttendanceTarget ? `Confirmar remocao da presenca de ${removeAttendanceTarget.childName}?` : undefined}
+                size="sm"
+            >
+                <div className="flex justify-end gap-2">
+                    <Button variant="ghost" onClick={() => setRemoveAttendanceModalOpen(false)}>Cancelar</Button>
+                    <Button variant="danger" onClick={confirmRemoveAttendance}>Remover</Button>
+                </div>
+            </Modal>
+
+            <Modal
+                open={monthlyReportModalOpen}
+                onClose={() => setMonthlyReportModalOpen(false)}
+                title="Relatório Mensal"
+                subtitle={`Relatório completo de ${monthLabel}`}
+                size="lg"
+            >
+                {monthlyReportLoading ? (
+                    <div className="flex justify-center p-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+                    </div>
+                ) : !monthlyReportData ? (
+                    <div className="text-center text-sm text-red-500 bg-red-50 dark:bg-red-900/20 p-4 rounded-2xl">
+                        Erro ao carregar relatório mensal.
+                    </div>
+                ) : (
+                    <div className="space-y-4">
+                        {monthlyReportData.sundays.map((sunday) => (
+                            <div key={sunday.date} className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+                                <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100 mb-3">{sunday.date}</h3>
+                                <div className="space-y-3">
+                                    {sunday.reports.map((report) => (
+                                        <div key={`${report.date}-${report.shift}`} className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                                                    {report.shift === 'MORNING' ? '🌅 Manhã' : '🌙 Noite'}
+                                                </span>
+                                                <span className={`text-xs px-2 py-1 rounded-full ${report.remainingSlots === 0 ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'}`}>
+                                                    {report.availableUsers.length} voluntário(s)
+                                                </span>
+                                            </div>
+                                            {report.availableUsers.length > 0 && (
+                                                <div className="text-sm text-slate-600 dark:text-slate-400 mb-2">
+                                                    <strong>Voluntários:</strong> {report.availableUsers.map(u => u.name).join(', ')}
+                                                </div>
+                                            )}
+                                            {report.attendances.filter(att => att.present).length > 0 && (
+                                                <div className="text-sm text-slate-600 dark:text-slate-400">
+                                                    <strong>Crianças presentes:</strong> {report.attendances
+                                                        .filter(att => att.present)
+                                                        .map(att => att.child.name)
+                                                        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+                                                        .join(', ')}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </Modal>
         </div>
     );

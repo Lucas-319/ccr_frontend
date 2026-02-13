@@ -47,3 +47,27 @@ export const playSound = (type: 'click' | 'success' | 'error') => {
   // in a real app, use Audio API
   console.log(`[Audio] Playing ${type} sound`);
 };
+
+export const parsePtDate = (dateStr: string): Date => {
+  const [day, month, year] = dateStr.split('/').map(Number);
+  return new Date(year, month - 1, day);
+};
+
+export const isPastDate = (dateStr: string): boolean => {
+  const date = parsePtDate(dateStr);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return date < today;
+};
+
+export const isCurrentMonth = (monthDate: Date): boolean => {
+  const now = new Date();
+  return monthDate.getMonth() === now.getMonth() && monthDate.getFullYear() === now.getFullYear();
+};
+
+export const isFutureMonth = (monthDate: Date): boolean => {
+  const now = new Date();
+  const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const compareMonth = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+  return compareMonth > currentMonth;
+};

@@ -1,0 +1,101 @@
+import React, { useEffect, useState } from 'react';
+import { Modal } from './ui/Modal';
+import { Button } from './ui/Button';
+
+interface ApiErrorDetail {
+    message: string;
+    status?: number;
+    action?: 'login';
+    details?: string[];
+}
+
+const getTitle = (detail: ApiErrorDetail | null) => {
+    if (!detail) return 'Erro';
+    if (detail.action === 'login') return 'Sessao expirada';
+    if (detail.status === 400) return 'Dados invalidos';
+    if (detail.status === 401) return 'Nao autorizado';
+    if (detail.status === 403) return 'Acesso negado';
+    if (detail.status === 404) return 'Nao encontrado';
+    if (detail.status === 409) return 'Conflito de dados';
+    if (detail.status === 500) return 'Erro interno';
+    if (detail.status) return `Erro ${detail.status}`;
+    return 'Erro';
+};
+
+const getSubtitle = (detail: ApiErrorDetail | null) => {
+    if (!detail) return undefined;
+    if (detail.action === 'login') {
+        return 'Sua sessao expirou. Faca login novamente para continuar.';
+    }
+    if (detail.status === 400) {
+        return detail.message || 'Nao foi possivel processar a requisicao. Verifique os campos e tente novamente.';
+    }
+    if (detail.status === 401) {
+        return detail.message || 'Sua sessao nao e valida para esta acao. Faca login novamente e tente de novo.';
+    }
+    if (detail.status === 403) {
+        return detail.message || 'Voce nao tem permissao para executar esta acao.';
+    }
+    if (detail.status === 404) {
+        return detail.message || 'Recurso nao encontrado. Verifique se os dados estao corretos.';
+    }
+    if (detail.status === 409) {
+        return detail.message || 'Conflito de dados. Verifique se ja existe um registro semelhante.';
+    }
+    if (detail.status === 500) {
+        return detail.message || 'Ocorreu um erro inesperado no servidor. Tente novamente mais tarde.';
+    }
+    return detail.message;
+};
+
+export const GlobalErrorModal: React.FC = () => {
+    const [detail, setDetail] = useState<ApiErrorDetail | null>(null);
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        const handler = (event: Event) => {
+            const customEvent = event as CustomEvent<ApiErrorDetail>;
+            setDetail(customEvent.detail);
+            setOpen(true);
+        };
+
+        window.addEventListener('api-error', handler as EventListener);
+        return () => window.removeEventListener('api-error', handler as EventListener);
+    }, []);
+
+    const handleClose = () => {
+        setOpen(false);
+        if (detail?.action === 'login') {
+            window.location.hash = '#/login';
+        }
+        setDetail(null);
+    };
+
+    return (
+        <Modal
+            open={open && !!detail}
+            onClose={handleClose}
+            title={getTitle(detail)}
+            subtitle={getSubtitle(detail)}
+            size="sm"
+        >
+            {detail?.details && detail.details.length > 0 && (
+                <div className="mb-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3">
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Erros de validacao</p>
+                    <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                        {detail.details.map((item, index) => (
+                            <li key={`${item}-${index}`}>{item}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            <div className="flex justify-end gap-2">
+                {detail?.action === 'login' ? (
+                    <Button variant="primary" onClick={handleClose}>Ir para login</Button>
+                ) : (
+                    <Button variant="primary" onClick={handleClose}>Ok</Button>
+                )}
+            </div>
+        </Modal>
+    );
+};

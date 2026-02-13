@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '../config/api';
 import { LoginCredentials, User } from '../types';
-import { jwtDecode } from 'jwt-decode';
 
 interface AuthContextType {
   user: User | null;
@@ -14,21 +13,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const parseJwt = (token: string) => {
-  try {
-    return jwtDecode<Record<string, any>>(token);
-  } catch (e) {
-    return null;
-  }
-};
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refreshUserProfile = async () => {
     try {
-      const userData = await api.request<User>('/auth/me');
+      const userData = await api.request<User>('/users/me');
       setUser(userData);
     } catch (e) {
       console.error('Failed to fetch user profile', e);
@@ -39,10 +30,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const initAuth = async () => {
       const token = api.getToken();
       if (token) {
-        const decoded = parseJwt(token);
-        if (decoded && decoded.exp * 1000 > Date.now()) {
+        try {
+          await api.request('/users/health');
           await refreshUserProfile();
-        } else {
+        } catch (e) {
           api.clearToken();
         }
       }
