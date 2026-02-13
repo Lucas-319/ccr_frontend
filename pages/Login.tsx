@@ -1,0 +1,151 @@
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
+import { Lock, User as UserIcon } from 'lucide-react';
+import { playSound } from '../utils';
+import { getCookieConsent, getLoginCookies, setLoginCookies, clearLoginCookies } from '../cookies';
+
+export const Login: React.FC = () => {
+    const [login, setLogin] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [rememberLogin, setRememberLogin] = useState(false);
+    const [welcomeTitle, setWelcomeTitle] = useState('Bem-vindo');
+    const { login: authLogin } = useAuth();
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const consent = getCookieConsent();
+        if (consent === 'accepted') {
+            const saved = getLoginCookies();
+            if (saved.login && saved.password) {
+                setLogin(saved.login);
+                setPassword(saved.password);
+                setRememberLogin(true);
+                setWelcomeTitle('Bem-vindo de volta');
+                return;
+            }
+        }
+        setWelcomeTitle('Bem-vindo');
+    }, []);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setLoading(true);
+        setError('');
+
+        try {
+            await authLogin({ login, password });
+            const consent = getCookieConsent();
+            if (consent === 'accepted' && rememberLogin) {
+                setLoginCookies(login, password);
+            } else {
+                clearLoginCookies();
+            }
+            playSound('success');
+            navigate('/dashboard');
+        } catch (err: any) {
+            setError(err.message || 'Falha ao entrar. Verifique suas credenciais.');
+            playSound('error');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-[#020617] relative overflow-hidden">
+            {/* Cinematic Background */}
+            <div className="absolute inset-0 overflow-hidden">
+                <div className="absolute top-[-20%] left-[-10%] w-[70%] h-[70%] rounded-full bg-gradient-to-br from-primary-400/20 to-purple-400/20 blur-[120px] animate-float" />
+                <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-tl from-indigo-400/20 to-blue-400/20 blur-[120px] animate-float" style={{ animationDelay: '2s' }} />
+            </div>
+
+            <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full max-w-md p-8 relative z-10"
+            >
+                <div className="glass-panel rounded-3xl p-8 md:p-10 shadow-2xl border border-white/20 dark:border-white/5 relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary-500 to-transparent opacity-50"></div>
+
+                    <div className="text-center mb-8">
+                        <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 }}
+                            className="w-16 h-16 bg-gradient-to-br from-primary-500 to-indigo-600 rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-primary-500/40 mb-4"
+                        >
+                            <span className="text-white text-2xl font-bold">C</span>
+                        </motion.div>
+                        <h1 className="text-2xl font-bold text-slate-800 dark:text-white mb-2 tracking-tight">{welcomeTitle}</h1>
+                        <p className="text-slate-500 dark:text-slate-400 text-sm">Controle do Culto Infantil</p>
+                    </div>
+
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        <div className="space-y-4">
+                            <Input
+                                placeholder="Usuário"
+                                icon={<UserIcon size={18} />}
+                                value={login}
+                                onChange={(e) => setLogin(e.target.value)}
+                                className="bg-slate-50/50 dark:bg-slate-800/50"
+                            />
+                            <Input
+                                type="password"
+                                placeholder="Senha"
+                                icon={<Lock size={18} />}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="bg-slate-50/50 dark:bg-slate-800/50"
+                            />
+                        </div>
+
+                        {error && (
+                            <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                className="text-red-500 text-sm text-center bg-red-50 dark:bg-red-900/20 p-2 rounded-lg"
+                            >
+                                {error}
+                            </motion.div>
+                        )}
+
+                        <Button
+                            type="submit"
+                            className="w-full h-12 text-base shadow-xl shadow-primary-500/20 hover:shadow-primary-500/40"
+                            isLoading={loading}
+                        >
+                            Entrar no Sistema
+                        </Button>
+
+                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <label className="flex items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                    checked={rememberLogin}
+                                    onChange={(e) => setRememberLogin(e.target.checked)}
+                                />
+                                Lembrar acesso
+                            </label>
+                            {getCookieConsent() !== 'accepted' && (
+                                <span className="text-[11px]">Aceite cookies para lembrar.</span>
+                            )}
+                        </div>
+                    </form>
+
+                    <div className="mt-8 text-center">
+                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                            &copy; 2026 CCR Ministerio Infantil. <br />Feito com ❤️ para o Reino.
+                        </p>
+                    </div>
+                </div>
+            </motion.div>
+        </div>
+    );
+};
